@@ -26,9 +26,13 @@
     margin-top: 0.6em;
   }
 
-  .columns :global(h4) {
+  /* Column titles are h3 for outline order but read as small labels. */
+  .columns :global(h3) {
+    margin-top: 0;
     font-size: 16px;
     font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0;
   }
 
   .columns :global(ul) {

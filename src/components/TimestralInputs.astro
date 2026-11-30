@@ -1,0 +1,247 @@
+---
+/**
+ * Gate-input diagram for the Timestral day-ahead insight.
+ * Inline SVG so strokes follow light/dark CSS variables.
+ */
+import Diagram from "./Diagram.astro";
+---
+
+<Diagram
+  label="Day-ahead gate · known covariates"
+  caption="Published Elia / ENTSO-E series that may enter the D+1 horizon. Sparklines are schematic day shapes (load dual peak, PV bell, wind variability, residual)."
+  source="Timestral day-ahead profile"
+>
+  <svg viewBox="0 0 760 300" role="img" aria-labelledby="ti-title ti-desc">
+    <title id="ti-title">Inputs into Timestral at the day-ahead gate</title>
+    <desc id="ti-desc"
+      >Four day-ahead series — load, wind, solar and residual load — each shown as a schematic daily curve, converging into Timestral, which outputs a day-ahead price fan.</desc
+    >
+
+    <defs>
+      <linearGradient id="ti-fan" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="var(--chart-5)" stop-opacity="0.3"></stop>
+        <stop offset="100%" stop-color="var(--chart-5)" stop-opacity="0.05"></stop>
+      </linearGradient>
+      <marker
+        id="ti-arrow"
+        viewBox="0 0 10 10"
+        refX="9"
+        refY="5"
+        markerWidth="7"
+        markerHeight="7"
+        orient="auto-start-reverse"
+      >
+        <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="var(--muted)"></path>
+      </marker>
+    </defs>
+
+    <!-- Load: night base → morning peak → midday dip → evening peak -->
+    <g class="row">
+      <text class="name" x="24" y="42">Day-ahead load</text>
+      <text class="code" x="24" y="58">load_da</text>
+      <line class="spark-base" x1="200" y1="66" x2="320" y2="66"></line>
+      <path
+        class="spark-fill spark-fill--blue"
+        d="M200 58 L210 56 L220 42 L230 38 L240 40 L250 48 L260 52 L270 50 L280 40 L290 36 L300 40 L310 50 L320 56 L320 66 L200 66 Z"
+      ></path>
+      <path
+        class="spark spark--blue"
+        d="M200 58 L210 56 L220 42 L230 38 L240 40 L250 48 L260 52 L270 50 L280 40 L290 36 L300 40 L310 50 L320 56"
+      ></path>
+      <path class="feed" d="M328 50 C390 50 440 138 488 148"></path>
+    </g>
+
+    <!-- Wind: irregular plateau with ramps -->
+    <g class="row">
+      <text class="name" x="24" y="102">Wind · 11:00 vintage</text>
+      <text class="code" x="24" y="118">wind_da11</text>
+      <line class="spark-base" x1="200" y1="126" x2="320" y2="126"></line>
+      <path
+        class="spark-fill spark-fill--ink"
+        d="M200 118 L208 112 L218 108 L228 110 L238 100 L248 96 L258 102 L268 98 L278 104 L288 108 L298 106 L310 112 L320 116 L320 126 L200 126 Z"
+      ></path>
+      <path
+        class="spark spark--ink"
+        d="M200 118 L208 112 L218 108 L228 110 L238 100 L248 96 L258 102 L268 98 L278 104 L288 108 L298 106 L310 112 L320 116"
+      ></path>
+      <path class="feed" d="M328 108 C390 108 440 140 488 148"></path>
+    </g>
+
+    <!-- Solar: classic PV bell, near-zero at night -->
+    <g class="row">
+      <text class="name" x="24" y="162">Solar · 11:00 vintage</text>
+      <text class="code" x="24" y="178">pv_da11</text>
+      <line class="spark-base" x1="200" y1="186" x2="320" y2="186"></line>
+      <path
+        class="spark-fill spark-fill--accent"
+        d="M200 184 L212 184 L224 176 L236 158 L248 146 L260 142 L272 146 L284 158 L296 176 L308 184 L320 184 L320 186 L200 186 Z"
+      ></path>
+      <path
+        class="spark spark--accent"
+        d="M200 184 L212 184 L224 176 L236 158 L248 146 L260 142 L272 146 L284 158 L296 176 L308 184 L320 184"
+      ></path>
+      <path class="feed" d="M328 164 C390 164 440 152 488 150"></path>
+    </g>
+
+    <!-- Residual load: duck-curve residual — high overnight/peaks, midday trough -->
+    <g class="row">
+      <text class="name" x="24" y="222">Residual load</text>
+      <text class="code" x="24" y="238">residual_load_da</text>
+      <line class="spark-base" x1="200" y1="246" x2="320" y2="246"></line>
+      <path
+        class="spark-fill spark-fill--grey"
+        d="M200 228 L210 224 L220 220 L230 226 L240 236 L250 242 L260 244 L270 240 L280 226 L290 218 L300 222 L310 230 L320 234 L320 246 L200 246 Z"
+      ></path>
+      <path
+        class="spark spark--grey"
+        d="M200 228 L210 224 L220 220 L230 226 L240 236 L250 242 L260 244 L270 240 L280 226 L290 218 L300 222 L310 230 L320 234"
+      ></path>
+      <path class="feed" d="M328 230 C390 230 440 168 488 154"></path>
+    </g>
+
+    <!-- Timestral node -->
+    <g class="model">
+      <rect x="492" y="102" width="132" height="96" rx="16"></rect>
+      <circle cx="528" cy="138" r="16" class="mark-ring"></circle>
+      <path class="mark-wave" d="M516 138 C520 128 524 148 528 138 S536 128 540 138"></path>
+      <text class="model-name" x="552" y="134">Timestral</text>
+      <text class="model-size" x="552" y="152">28M</text>
+      <text class="model-gate" x="508" y="180">11:00 gate</text>
+    </g>
+
+    <!-- Output -->
+    <path class="out-stem" d="M624 150 H648" marker-end="url(#ti-arrow)"></path>
+    <path class="out-fan" d="M656 126 C678 118 700 112 724 110 L724 190 C700 188 678 182 656 174 Z"></path>
+    <path class="out-line" d="M656 150 C688 150 708 150 724 150"></path>
+    <path class="out-band" d="M656 138 C688 132 708 126 724 122"></path>
+    <path class="out-band" d="M656 162 C688 168 708 174 724 178"></path>
+    <text class="out-label" x="656" y="216">DA price · p10–p90</text>
+  </svg>
+</Diagram>
+
+<style>
+  .name {
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    fill: var(--ink);
+  }
+
+  .code,
+  .out-label,
+  .model-size,
+  .model-gate {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    fill: var(--muted);
+  }
+
+  .model-size {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    fill: #8f8d88;
+  }
+
+  .model-gate {
+    font-size: 10px;
+    fill: #8f8d88;
+  }
+
+  .spark-base {
+    stroke: var(--line);
+    stroke-width: 1;
+  }
+
+  .spark {
+    fill: none;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .spark-fill {
+    stroke: none;
+    opacity: 0.14;
+  }
+
+  .spark-fill--blue {
+    fill: var(--chart-5);
+  }
+  .spark-fill--ink {
+    fill: var(--chart-1);
+  }
+  .spark-fill--accent {
+    fill: var(--accent);
+  }
+  .spark-fill--grey {
+    fill: var(--chart-3);
+  }
+
+  .spark--blue {
+    stroke: var(--chart-5);
+  }
+  .spark--ink {
+    stroke: var(--chart-1);
+  }
+  .spark--accent {
+    stroke: var(--accent);
+  }
+  .spark--grey {
+    stroke: var(--chart-3);
+  }
+
+  .feed,
+  .out-stem {
+    fill: none;
+    stroke: var(--chart-4);
+    stroke-width: 1.2;
+  }
+
+  .out-stem {
+    stroke: var(--muted);
+    stroke-width: 1.4;
+  }
+
+  .model rect {
+    fill: #0f0f0f;
+  }
+
+  .mark-ring {
+    fill: none;
+    stroke: #f4f4f5;
+    stroke-width: 1.4;
+    opacity: 0.35;
+  }
+
+  .mark-wave {
+    fill: none;
+    stroke: #de4f1e;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  .model-name {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 700;
+    fill: #f4f4f5;
+  }
+
+  .out-fan {
+    fill: url(#ti-fan);
+  }
+
+  .out-line {
+    fill: none;
+    stroke: var(--chart-5);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+
+  .out-band {
+    fill: none;
+    stroke: var(--chart-5);
+    stroke-width: 1.1;
+    opacity: 0.55;
+  }
+</style>

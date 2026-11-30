@@ -1,0 +1,139 @@
+---
+title: "Timestral for Belgian day-ahead prices"
+description: "A small Mistral time-series model that runs on CPU before the 11:00 gate, and why a clean backtest can still flatter once Elia revises the inputs."
+date: 2026-11-30
+category: Day-ahead
+tags: [Belgium, Forecasting, Timestral]
+sources:
+  - name: "Mistral AI · Timestral-28M"
+    url: "https://huggingface.co/mistralai/Timestral-28M"
+  - name: "Elia Open Data · day-ahead load, wind and solar"
+    url: "https://opendata.elia.be/"
+  - name: "ENTSO-E Transparency Platform · day-ahead prices"
+    url: "https://transparency.entsoe.eu/"
+takeaways:
+  - "Timestral-28M is a ~28M-parameter time-series model. It runs on CPU, returns a full set of quantiles, and needs no fine-tuning to produce a Belgian day-ahead price fan."
+  - "At the 11:00 Brussels gate the run uses thirty days of quarter-hourly history plus Elia/ENTSO-E day-ahead load, wind, solar and residual load, with settled actuals and system imbalance only up to the origin."
+  - "A backtest that reloads those series from today's database is useful for plumbing and shape checks, but it can read revised TSO publications that nobody had on the morning of the auction. Live MAE since 12 November is about 40 €/MWh; the same setup in backfill sits near 21 €/MWh."
+---
+
+import Chart from "../../components/Chart.astro";
+import Callout from "../../components/Callout.astro";
+import Columns from "../../components/Columns.astro";
+import Steps from "../../components/Steps.astro";
+import TimestralInputs from "../../components/TimestralInputs.astro";
+
+export const data = "data/insights/timestral-day-ahead";
+
+## What Timestral is
+
+Timestral is Mistral's time-series foundation model family. The checkpoint we run is **Timestral-28M**: small enough to keep in memory on a CPU box, large enough to emit a monotone quantile fan for a 96-step day-ahead horizon.
+
+In practice that means one call at the gate returns a median (`p50`) plus lower and upper bands (`p10`–`p90`, and denser quantiles underneath). There is no Belgium-specific fine-tuning in this setup. The model reads a context window of past prices and covariates, then decodes the next day.
+
+We run two day-ahead origins each morning for Belgium:
+
+- **08:00** CET, before the aFRR capacity commitment
+- **11:00** CET, before the day-ahead auction closes at noon
+
+The charts below use the 11:00 gate. The market clears every quarter-hour, so the forecast is also quarter-hourly.
+
+## What goes into a run
+
+The day-ahead profile is fixed in one place so the live worker and the backfill script cannot disagree about information availability. At the 11:00 gate, only series that were already published for D+1 may enter the horizon:
+
+<TimestralInputs />
+
+The 11:00 origin sits about thirteen hours before midnight. Rather than inventing values for that gap, the worker asks Timestral for gap plus horizon and keeps the last 96 steps. The context that ends at 11:00 stays strictly in the past.
+
+## Why this is easy to use
+
+Three design choices keep the forecast path short:
+
+<Steps
+  label="From gate to rows"
+  steps={[
+    { title: "One profile registry", text: "Horizons, covariates and vintages live in a single Profile. Adding a target means editing that registry; the runner, the API and the backfill script all read it." },
+    { title: "CPU-sized weights", text: "Timestral-28M stays resident. Cold start is the expensive part; every later call is a short decode." },
+    { title: "Two audit tables", text: "timestral_forecast_run stores what entered the call. timestral_forecast_qh stores every quantile per quarter-hour. Months later you can still answer what the forecast was built from." },
+  ]}
+  caption="Zero-shot on Belgian day-ahead prices: no fine-tuning loop, no GPU queue, no separate feature store beyond the market database."
+/>
+
+That is the appeal for a trading or research desk: a reproducible gate forecast that writes into the same database as the rest of the market data, with a clear record of inputs.
+
+## One day against outturn
+
+Delivery on **29 November 2026**, forecast at the 11:00 gate on 28 November. The model got the shape of the day (morning and evening peaks) but sat about **21 €/MWh** too high on average. MAE for that day: **20.9 €/MWh**. The 80% band still covered most of the outturn.
+
+<Chart
+  type="line"
+  src={`${data}/day_2026-11-29.csv`}
+  x="ts"
+  series={[
+    { key: "p50", label: "Forecast (p50)", color: "blue" },
+    { key: "outturn", label: "Outturn", color: "accent" },
+  ]}
+  band={{ lower: "p10", upper: "p90", label: "80% band" }}
+  curve="step"
+  zero={false}
+  unit="€/MWh"
+  height={400}
+  label="Belgian day-ahead · 29 Nov 2026 · 11:00 gate"
+  caption="Quarter-hourly forecast against settled day-ahead prices. Day picked by date (most recent fully settled day at the time of writing), not by score."
+  source="Timestral-28M live run; ENTSO-E day-ahead prices"
+/>
+
+## Backtesting helps, until the TSO revises the inputs
+
+A rolling-origin backtest is the right first check. It tells you whether the plumbing respects the gate, whether the shape of the day looks sane, and how the model compares with a seasonal naive or a commercial benchmark on the same origins.
+
+The trap is what the database holds when you replay.
+
+Elia and ENTSO-E publish day-ahead load, wind and solar forecasts for tomorrow, then revise those series afterwards. Measured load, wind, solar and imbalance in the context window go through the same cycle: a first cut near real time, then later validation. Most market databases keep **one value per column** and overwrite it on refresh.
+
+A backfill that reads "whatever is in the table today" therefore sees a version of tomorrow's weather and a cleaned recent history that the 11:00 trader did not have. The replay still uses the right *column names*. It no longer uses the right *vintage*. That is one reason a backtest flatters.
+
+<Callout label="What the numbers say">
+On the same 11:00 day-ahead setup, backfilled origins average about **21 €/MWh** MAE. Live runs since 12 November average about **40 €/MWh**. Coverage of the p10–p90 band also drops once you score only the forecasts that were issued at the gate. The gap is not proof of one bug; it is a warning that replay accuracy is a ceiling, not a promise.
+</Callout>
+
+<Chart
+  type="line"
+  src={`${data}/live_mae_daily.csv`}
+  x="day"
+  series={[{ key: "mae", label: "Live MAE", color: "accent" }]}
+  unit="€/MWh"
+  zero={false}
+  height={300}
+  label="Live 11:00 gate · daily MAE"
+  caption="Mean absolute error of the live Timestral-28M day-ahead run against settled Belgian prices, one point per delivery day since the worker went live."
+  source="timestral_forecast_qh joined to ENTSO-E day-ahead prices"
+/>
+
+So the honest workflow is:
+
+1. Use the backtest to debug covariates, horizons and information rules.
+2. Treat backfilled MAE as an upper bound on how good the setup can look.
+3. Quote live gate performance once the worker has a couple of weeks of its own runs.
+
+## Limits
+
+<Columns>
+<div>
+### What this post does not claim
+
+- That Timestral beats a tuned commercial forecast out of the box.
+- That the backfill-to-live gap is only TSO revisions (ingestion timing and missing D+1 vintages at the gate also show up in the run warnings).
+- That a statistical MAE ranks the same way as the value of a traded position.
+</div>
+<div>
+### What to do next
+
+- Score live runs only when quoting the model.
+- Snapshot covariate vintages at the origin if you need a fair historical replay.
+- Add an economic metric (battery or hedge P&L on the forecast) beside MAE.
+</div>
+</Columns>
+
+The model is easy to stand up and easy to call before the gate. The hard part is keeping the evaluation as honest as the 11:00 clock.

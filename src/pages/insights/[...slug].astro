@@ -28,52 +28,56 @@ const { title, description, date, updated, category, tags, takeaways, sources } 
 
 <Base title={title} description={description} ogType="article">
   <article class="container">
-    <header class="head">
-      <nav class="crumbs" aria-label="Breadcrumb">
-        <a href={url("/insights/")}>Insights</a>
-        <span aria-hidden="true">/</span>
-        <span>{category}</span>
-      </nav>
-      <div class="pills">
-        <span class="pill pill--solid">{category}</span>
-        {tags.map((t) => <span class="pill">{t}</span>)}
-      </div>
-      <h1>{title}</h1>
-      <p class="dek">{description}</p>
-      {
-        sources.length > 0 && (
-          <div class="sources">
-            <p class="eyebrow">{sources.length > 1 ? "Data sources" : "Data source"}</p>
-            <ul>
-              {sources.map((s) => (
-                <li>
-                  {s.url ? (
-                    <a href={s.url} target="_blank" rel="noreferrer">
-                      {s.name} ↗
-                    </a>
-                  ) : (
-                    s.name
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )
-      }
-      <div class="byline">
-        <Image src={portrait} alt="" width={88} height={88} class="avatar" />
-        <div>
-          <p class="name">{SITE.name}</p>
-          <p class="role">{SITE.role} · {SITE.company}</p>
-        </div>
-      </div>
-      <p class="date">
-        <time datetime={date.toISOString()}>{formatDate(date)}</time> · {readingTime(post.body)} min read
-        {updated && <span> · Updated {formatDate(updated)}</span>}
-      </p>
-    </header>
-
     <div class="layout">
+      <header class="head">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a href={url("/insights/")}>Insights</a>
+          <span aria-hidden="true">/</span>
+          <span>{category}</span>
+        </nav>
+        <h1>{title}</h1>
+        <p class="dek">{description}</p>
+        {
+          sources.length > 0 && (
+            <div class="sources">
+              <p class="eyebrow">{sources.length > 1 ? "Data sources" : "Data source"}</p>
+              <ul>
+                {sources.map((s) => (
+                  <li>
+                    {s.url ? (
+                      <a href={s.url} target="_blank" rel="noreferrer">
+                        {s.name} ↗
+                      </a>
+                    ) : (
+                      s.name
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        }
+        <div class="byline">
+          <Image src={portrait} alt="" width={88} height={88} class="avatar" />
+          <div>
+            <p class="name">{SITE.name}</p>
+            <p class="date">
+              <time datetime={date.toISOString()}>{formatDate(date)}</time> · {readingTime(post.body)} min read
+              {updated && <span> · Updated {formatDate(updated)}</span>}
+            </p>
+          </div>
+        </div>
+        {
+          tags.length > 0 && (
+            <div class="pills">
+              {tags.map((t) => (
+                <span class="pill">{t}</span>
+              ))}
+            </div>
+          )
+        }
+      </header>
+
       {
         toc.length > 1 && (
           <aside class="toc" aria-label="On this page">
@@ -115,36 +119,36 @@ const { title, description, date, updated, category, tags, takeaways, sources } 
             <p class="eyebrow">Written by</p>
             <p class="name">{SITE.name}</p>
             <p class="bio">
-              {SITE.role} at {SITE.company}, working on optimisation and data products for energy markets.{" "}
+              {SITE.role}, working on optimisation and data products for energy markets.{" "}
               <a href={SITE.linkedin} target="_blank" rel="noreferrer">Follow on LinkedIn ↗</a>
             </p>
           </div>
         </aside>
       </div>
-    </div>
 
-    {
-      more.length > 0 && (
-        <section class="more" aria-labelledby="more-title">
-          <div class="more-head">
-            <h2 id="more-title">Keep reading.</h2>
-            <a class="link-arrow" href={url("/insights/")}>
-              All insights
-            </a>
-          </div>
-          <div class="cards">
-            {more.map((p) => (
-              <a class="card" href={url(`/insights/${p.id}/`)}>
-                <span class="pill">{p.data.category}</span>
-                <h3>{p.data.title}</h3>
-                <p>{p.data.description}</p>
-                <span class="card-date">{formatDate(p.data.date)}</span>
+      {
+        more.length > 0 && (
+          <section class="more" aria-labelledby="more-title">
+            <div class="more-head">
+              <h2 id="more-title">Keep reading.</h2>
+              <a class="link-arrow" href={url("/insights/")}>
+                All insights
               </a>
-            ))}
-          </div>
-        </section>
-      )
-    }
+            </div>
+            <div class="cards">
+              {more.map((p) => (
+                <a class="card" href={url(`/insights/${p.id}/`)}>
+                  <span class="pill">{p.data.category}</span>
+                  <h3>{p.data.title}</h3>
+                  <p>{p.data.description}</p>
+                  <span class="card-date">{formatDate(p.data.date)}</span>
+                </a>
+              ))}
+            </div>
+          </section>
+        )
+      }
+    </div>
   </article>
 </Base>
 
@@ -167,8 +171,14 @@ const { title, description, date, updated, category, tags, takeaways, sources } 
 
 <style>
   .head {
-    max-width: 880px;
+    grid-column: 1 / -1;
     padding: 36px 0 56px;
+  }
+
+  .layout:has(.toc) .head,
+  .layout:has(.toc) .body,
+  .layout:has(.toc) .more {
+    grid-column: 2;
   }
 
   .crumbs {
@@ -187,12 +197,12 @@ const { title, description, date, updated, category, tags, takeaways, sources } 
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin-top: 22px;
+    margin-top: 20px;
   }
 
   h1 {
-    margin-top: 22px;
-    font-size: clamp(36px, 5.2vw, 58px);
+    margin-top: 24px;
+    font-size: clamp(36px, 4.6vw, 52px);
     line-height: 1.06;
     letter-spacing: -0.04em;
   }
@@ -228,14 +238,14 @@ const { title, description, date, updated, category, tags, takeaways, sources } 
   }
 
   .sources a:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .byline {
     display: flex;
     align-items: center;
     gap: 14px;
-    margin-top: 28px;
+    margin-top: 24px;
   }
 
   .byline :global(.avatar) {
@@ -251,13 +261,8 @@ const { title, description, date, updated, category, tags, takeaways, sources } 
     color: var(--ink);
   }
 
-  .role {
-    font-size: 13px;
-    color: var(--muted);
-  }
-
   .date {
-    margin-top: 14px;
+    margin-top: 2px;
     font-family: var(--font-mono);
     font-size: 12px;
     color: var(--muted);
@@ -267,10 +272,12 @@ const { title, description, date, updated, category, tags, takeaways, sources } 
     display: grid;
     grid-template-columns: 210px minmax(0, 720px);
     justify-content: start;
-    gap: 72px;
+    column-gap: 72px;
   }
 
   .toc {
+    grid-column: 1;
+    grid-row: 2;
     position: sticky;
     top: 100px;
     align-self: start;
@@ -380,7 +387,7 @@ const { title, description, date, updated, category, tags, takeaways, sources } 
   }
 
   .author .bio a:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .more {
@@ -428,7 +435,7 @@ const { title, description, date, updated, category, tags, takeaways, sources } 
   }
 
   .card:hover h3 {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .card p {
@@ -448,8 +455,19 @@ const { title, description, date, updated, category, tags, takeaways, sources } 
       grid-template-columns: minmax(0, 720px);
       gap: 0;
     }
+    .layout:has(.toc) .head,
+    .layout:has(.toc) .body,
+    .layout:has(.toc) .more {
+      grid-column: 1;
+    }
     .toc {
       display: none;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .takeaways {
+      padding: 18px 18px 20px;
     }
   }
 </style>

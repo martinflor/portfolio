@@ -10,10 +10,7 @@ const categories = [...new Set(posts.map((p) => p.data.category))].sort();
 <Base title="Insights" description="Data-first notes on energy markets: balancing, flexibility and power prices.">
   <div class="container">
     <header class="page-head">
-      <div>
-        <p class="eyebrow">Insights</p>
-        <h1>Notes on energy markets and data.</h1>
-      </div>
+      <h1>Notes on energy markets and data.</h1>
       <p class="intro">Analyses on balancing and short-term power markets.</p>
     </header>
 
@@ -45,10 +42,10 @@ const categories = [...new Set(posts.map((p) => p.data.category))].sort();
                 <div class="item-body">
                   <h3>{post.data.title}</h3>
                   <p>{post.data.description}</p>
-                </div>
-                <div class="item-meta">
-                  <span class="pill">{post.data.category}</span>
-                  <span class="read">{readingTime(post.body)} min</span>
+                  <div class="item-meta">
+                    <span class="pill">{post.data.category}</span>
+                    <span class="read">{readingTime(post.body)} min read</span>
+                  </div>
                 </div>
               </a>
             </li>
@@ -80,7 +77,6 @@ const categories = [...new Set(posts.map((p) => p.data.category))].sort();
   }
 
   h1 {
-    margin-top: 16px;
     max-width: 14ch;
     font-size: clamp(40px, 5.4vw, 60px);
     line-height: 1.04;
@@ -124,7 +120,7 @@ const categories = [...new Set(posts.map((p) => p.data.category))].sort();
 
   .list a {
     display: grid;
-    grid-template-columns: 150px minmax(0, 1fr) auto;
+    grid-template-columns: 150px minmax(0, 1fr);
     gap: 24px;
     padding: 26px 0;
   }
@@ -144,21 +140,21 @@ const categories = [...new Set(posts.map((p) => p.data.category))].sort();
   }
 
   .list a:hover h3 {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .item-body p {
     margin-top: 8px;
-    max-width: 68ch;
+    max-width: 34em;
     font-size: 15.5px;
     line-height: 1.55;
   }
 
   .item-meta {
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 10px;
+    align-items: center;
+    gap: 12px;
+    margin-top: 14px;
   }
 
   .read {
@@ -179,10 +175,6 @@ const categories = [...new Set(posts.map((p) => p.data.category))].sort();
     .list a {
       grid-template-columns: 1fr;
       gap: 10px;
-    }
-    .item-meta {
-      flex-direction: row;
-      align-items: center;
     }
   }
 </style>

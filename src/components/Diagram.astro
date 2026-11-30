@@ -1,0 +1,77 @@
+---
+/**
+ * Framed SVG (or any markup) for insight diagrams.
+ * Put the SVG inline in the MDX child slot so it can use CSS variables.
+ */
+interface Props {
+  label?: string;
+  caption?: string;
+  source?: string;
+}
+
+const { label, caption, source } = Astro.props;
+---
+
+<figure class="diagram-figure">
+  <div class="diagram-frame">
+    {label && <p class="diagram-label">{label}</p>}
+    <div class="diagram-body">
+      <slot />
+    </div>
+  </div>
+  {
+    (caption || source) && (
+      <figcaption>
+        {caption && <span>{caption}</span>}
+        {source && <span class="source">Source: {source}</span>}
+      </figcaption>
+    )
+  }
+</figure>
+
+<style>
+  .diagram-figure {
+    margin: 2.2em 0;
+  }
+
+  .diagram-frame {
+    padding: 20px 22px 18px;
+    border-radius: 18px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+  }
+
+  .diagram-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent-text);
+    margin: 0 0 14px;
+  }
+
+  .diagram-body {
+    overflow-x: auto;
+  }
+
+  .diagram-body :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-width: 520px;
+  }
+
+  figcaption {
+    display: grid;
+    gap: 4px;
+    margin-top: 12px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  .source {
+    color: var(--muted);
+  }
+</style>

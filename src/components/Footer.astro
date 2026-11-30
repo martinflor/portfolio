@@ -42,7 +42,17 @@ import { SITE } from "../lib/site";
     gap: 20px;
   }
 
+  nav a {
+    padding: 8px 0;
+  }
+
   nav a:hover {
     color: var(--ink);
+  }
+
+  @media (max-width: 560px) {
+    .copy {
+      flex-basis: 100%;
+    }
   }
 </style>

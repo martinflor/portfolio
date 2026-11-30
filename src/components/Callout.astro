@@ -15,14 +15,13 @@ const { label = "Note" } = Astro.props;
   .callout {
     margin: 2em 0;
     padding: 18px 22px 20px;
-    border-radius: 4px var(--radius) var(--radius) 4px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-left: 2px solid var(--accent);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
   }
 
   .eyebrow {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .body {
