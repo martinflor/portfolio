@@ -1,0 +1,188 @@
+---
+import Base from "../../layouts/Base.astro";
+import { getInsights } from "../../lib/posts";
+import { formatDate, readingTime, url } from "../../lib/site";
+
+const posts = await getInsights();
+const categories = [...new Set(posts.map((p) => p.data.category))].sort();
+---
+
+<Base title="Insights" description="Data-first notes on energy markets: balancing, flexibility and power prices.">
+  <div class="container">
+    <header class="page-head">
+      <div>
+        <p class="eyebrow">Insights</p>
+        <h1>Notes on energy markets and data.</h1>
+      </div>
+      <p class="intro">Analyses on balancing and short-term power markets.</p>
+    </header>
+
+    <section class="all" aria-labelledby="all-title">
+      <div class="all-head">
+        <h2 id="all-title" class="eyebrow">All articles · {posts.length}</h2>
+        {
+          categories.length > 1 && (
+            <div class="segmented" role="group" aria-label="Filter by topic" data-filter>
+              <button type="button" aria-pressed="true" data-value="">
+                All
+              </button>
+              {categories.map((c) => (
+                <button type="button" aria-pressed="false" data-value={c}>
+                  {c}
+                </button>
+              ))}
+            </div>
+          )
+        }
+      </div>
+
+      <ol class="list">
+        {
+          posts.map((post) => (
+            <li data-category={post.data.category}>
+              <a href={url(`/insights/${post.id}/`)}>
+                <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+                <div class="item-body">
+                  <h3>{post.data.title}</h3>
+                  <p>{post.data.description}</p>
+                </div>
+                <div class="item-meta">
+                  <span class="pill">{post.data.category}</span>
+                  <span class="read">{readingTime(post.body)} min</span>
+                </div>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+
+      {posts.length === 0 && <p class="empty">The first article is on its way.</p>}
+    </section>
+  </div>
+</Base>
+
+<script>
+  const filter = document.querySelector<HTMLElement>("[data-filter]");
+  filter?.addEventListener("click", (event) => {
+    const button = (event.target as HTMLElement).closest("button");
+    if (!button) return;
+    const value = button.dataset.value;
+    filter.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+    document.querySelectorAll<HTMLElement>(".list li").forEach((li) => {
+      li.hidden = Boolean(value) && li.dataset.category !== value;
+    });
+  });
+</script>
+
+<style>
+  .page-head {
+    padding: 64px 0 48px;
+  }
+
+  h1 {
+    margin-top: 16px;
+    max-width: 14ch;
+    font-size: clamp(40px, 5.4vw, 60px);
+    line-height: 1.04;
+    letter-spacing: -0.04em;
+  }
+
+  .intro {
+    max-width: 44ch;
+    margin-top: 20px;
+    font-size: 17px;
+    line-height: 1.6;
+  }
+
+  .all {
+    margin-top: 16px;
+  }
+
+  .all-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+
+  .all-head h2 {
+    font-weight: 400;
+  }
+
+  .list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+
+  .list li {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .list a {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr) auto;
+    gap: 24px;
+    padding: 26px 0;
+  }
+
+  time {
+    padding-top: 4px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .item-body h3 {
+    font-size: 21px;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    transition: color 0.15s ease;
+  }
+
+  .list a:hover h3 {
+    color: var(--accent);
+  }
+
+  .item-body p {
+    margin-top: 8px;
+    max-width: 68ch;
+    font-size: 15.5px;
+    line-height: 1.55;
+  }
+
+  .item-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  .read {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .empty {
+    padding: 40px 0;
+    color: var(--muted);
+  }
+
+  @media (max-width: 860px) {
+    .page-head {
+      padding-top: 40px;
+    }
+    .list a {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .item-meta {
+      flex-direction: row;
+      align-items: center;
+    }
+  }
+</style>

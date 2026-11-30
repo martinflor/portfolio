@@ -1,0 +1,190 @@
+---
+title: "Backtesting aFRR capacity bids with ELIA open data"
+description: "A price–volume replay model that inserts a hypothetical bid into historical Belgian aFRR capacity auctions and recomputes what would have been awarded."
+date: 2026-01-27
+category: Balancing
+tags: [aFRR, Belgium, Backtesting]
+sources:
+  - name: "ELIA Open Data · ods125, individual aFRR capacity bids"
+    url: "https://opendata.elia.be/explore/dataset/ods125/"
+takeaways:
+  - "Belgian aFRR capacity is pay-as-bid: an accepted bid is paid its own price, so where a bid lands in the merit order matters as much as the price level."
+  - "ELIA's open bid data (ods125) is enough to replay any past 4-hour block: rebuild the offer stack, insert a hypothetical bid and recompute the award."
+  - "In the example block (10 January 2025, 04:00–08:00, UP), ELIA procured 63 MW. A 10 MW bid at 40 €/MW/h would have been rejected; at 21 €/MW/h it would have been fully accepted."
+---
+
+import Chart from "../../components/Chart.astro";
+import Callout from "../../components/Callout.astro";
+import Columns from "../../components/Columns.astro";
+import Steps from "../../components/Steps.astro";
+
+export const data = "data/insights/elia-afrr-open-data";
+
+## What is the aFRR capacity market?
+
+The automatic Frequency Restoration Reserve (aFRR) capacity market pays flexible assets to remain available for real-time balancing. From a participant's perspective, the capacity auction answers one question: **how much flexibility do I commit in advance, and at what price?**
+
+<Columns>
+<div>
+#### Product and timing
+
+- Separate products: **UP** and **DOWN**
+- Cleared per 4-hour block (00–04, 04–08, …, 20–24)
+- Bids are submitted day-ahead, at 09:00
+</div>
+<div>
+#### Bid variables
+
+- Bid price $p$ in €/MW/h
+- Bid volume $q$ in MW
+- Awards can be full or partial
+</div>
+</Columns>
+
+<Callout label="Key rule">
+aFRR capacity is **pay-as-bid**: if your bid is accepted, you are paid your own bid price $p$, not a single market-clearing price. This is why acceptance dynamics matter as much as price levels.
+</Callout>
+
+<Chart
+  type="bars"
+  src={`${data}/monthly_capacity_prices.csv`}
+  x="month"
+  group="year"
+  y="up"
+  xFormat="month"
+  unit="€/MW/h"
+  label="aFRR capacity · Belgium"
+  views={[
+    { label: "Up", y: "up" },
+    { label: "Down", y: "down" },
+  ]}
+  caption="Monthly average aFRR capacity price by year, UP and DOWN products."
+  source="ELIA Open Data"
+/>
+
+The monthly averages hide how much the price moves between blocks. Below is the volume-weighted price of every 4-hour block in 2025, averaged per day or per week, or shown block by block.
+
+<Chart
+  type="line"
+  src={`${data}/vw_capacity_prices_4h_2025.csv`}
+  x="period_start"
+  series={[
+    { key: "vw_price_up", label: "Up", color: "accent" },
+    { key: "vw_price_down", label: "Down", color: "ink" },
+  ]}
+  unit="€/MW/h"
+  label="Volume-weighted capacity price · 2025"
+  height={340}
+  views={[
+    { label: "Daily", resample: "day" },
+    { label: "Weekly", resample: "week" },
+    { label: "4h blocks", curve: "step" },
+  ]}
+  caption="Volume-weighted average aFRR capacity price per 4-hour block in 2025. Gaps are blocks without published data."
+  source="ELIA Open Data (ods125)"
+/>
+
+## Merit order intuition
+
+For each block, the market forms a merit order: bids sorted by ascending price, with volumes stacked until the required capacity is reached.
+
+<Columns>
+<div>
+#### Case A: out of the merit order
+
+If cheaper bids already cover the required volume, a high bid is rejected. You earn nothing, and may have priced yourself out unnecessarily.
+</div>
+<div>
+#### Case B: in the merit order
+
+If your bid is below the last accepted level, you can be fully or partially awarded. Under pay-as-bid, you are paid your own price.
+</div>
+</Columns>
+
+The practical question becomes: *at which price do I enter the merit order, and how reliably?*
+
+## The price–volume replay model
+
+This is a counterfactual replay model. It takes a historical auction block, reconstructs the price–volume stack, inserts your bid $(p, q)$, then recomputes what would have happened.
+
+<Steps
+  label="Replay model"
+  steps={[
+    { title: "ELIA Open Data", text: "All bids per 4h block, UP and DOWN, with offered and awarded volumes." },
+    { title: "Build the offer stack", text: "Group by price, sum volumes, sort into a cumulative curve." },
+    { title: "Insert your bid", text: "Bid price p in €/MW/h and volume q in MW." },
+    { title: "Replay the clearing", text: "In or out of merit; full, partial or no award." },
+    { title: "Backtest across blocks", text: "Repeat over historical blocks and aggregate by block and direction." },
+  ]}
+  caption="A counterfactual replay, not a forecast: it shows what a bid would have earned against the bids that were actually submitted."
+/>
+
+## Merit order examples
+
+All three examples use the UP block of 10 January 2025, 04:00–08:00. The dashed line marks the 63 MW that ELIA procured.
+
+<Chart
+  type="merit"
+  src={`${data}/merit_order_2025-01-10_04h_up.json`}
+  label="Historical offer stack · UP · 10 Jan 2025 04:00"
+  caption="The historical offer stack. Everything left of the procured volume was accepted, each bid at its own price."
+  source="ELIA Open Data (ods125)"
+/>
+
+**What if we bid 10 MW at 40 €/MW/h?** Cheaper bids already cover the procured volume, so the bid lands to the right of the line and is not accepted.
+
+<Chart
+  type="merit"
+  src={`${data}/merit_order_2025-01-10_04h_up.json`}
+  bid={{ price: 40, volume: 10 }}
+  label="Our bid · 10 MW @ 40 €/MW/h"
+  caption="Out of the merit order: the bid earns nothing."
+  source="ELIA Open Data (ods125)"
+/>
+
+**What if we bid 10 MW at 21 €/MW/h?** The bid now sits early in the stack. It is fully accepted, and it pushes the 10 MW of most expensive accepted bids out of the merit order.
+
+<Chart
+  type="merit"
+  src={`${data}/merit_order_2025-01-10_04h_up.json`}
+  bid={{ price: 21, volume: 10 }}
+  label="Our bid · 10 MW @ 21 €/MW/h"
+  caption="In the merit order: fully accepted and paid 21 €/MW/h for every hour of the block."
+  source="ELIA Open Data (ods125)"
+/>
+
+## Try it yourself
+
+Move the sliders to place your own bid in the same block.
+
+<Chart
+  type="merit"
+  src={`${data}/merit_order_2025-01-10_04h_up.json`}
+  interactive
+  bid={{ price: 30, volume: 10 }}
+  label="Interactive replay · UP · 10 Jan 2025 04:00"
+  source="ELIA Open Data (ods125)"
+/>
+
+## Conclusion
+
+Using ELIA's historical bid data together with an asset's historical bid prices, it is possible to backtest acceptance and see how a bid would have shifted the merit order. The model can test single bids or complete bidding curves, and replays the past to estimate acceptance of aFRR capacity bids. That makes it useful as decision support for modelling potential capacity revenues.
+
+The replay is not perfect, though: it remains a proxy for backtesting.
+
+## Limitations and next steps
+
+<Columns>
+<div>
+#### Limitations
+
+- Historical replay assumes the past is informative.
+- It does not reflect the complexity of the algorithms used by the PICASSO platform.
+</div>
+<div>
+#### Next steps
+
+- Condition results on exogenous data (e.g. cross-zonal capacity).
+- Package the model as a reproducible notebook and dashboard.
+</div>
+</Columns>

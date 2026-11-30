@@ -1,0 +1,48 @@
+---
+import { SITE } from "../lib/site";
+---
+
+<footer class="site-footer">
+  <div class="container row">
+    <p class="copy">© {new Date().getFullYear()} {SITE.name}</p>
+    <nav aria-label="Footer">
+      <a href={SITE.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
+      <a href={SITE.github} target="_blank" rel="noreferrer">GitHub</a>
+      <a href={`mailto:${SITE.email}`}>Email</a>
+    </nav>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    margin-top: 120px;
+    border-top: 1px solid var(--line);
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 28px;
+    padding-bottom: 40px;
+  }
+
+  .copy,
+  nav a {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+
+  nav a:hover {
+    color: var(--ink);
+  }
+</style>
