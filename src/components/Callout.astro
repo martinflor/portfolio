@@ -1,0 +1,37 @@
+---
+interface Props {
+  label?: string;
+}
+
+const { label = "Note" } = Astro.props;
+---
+
+<aside class="callout">
+  <p class="eyebrow">{label}</p>
+  <div class="body"><slot /></div>
+</aside>
+
+<style>
+  .callout {
+    margin: 2em 0;
+    padding: 18px 22px 20px;
+    border-radius: 4px var(--radius) var(--radius) 4px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 2px solid var(--accent);
+  }
+
+  .eyebrow {
+    color: var(--accent);
+  }
+
+  .body {
+    margin-top: 8px;
+    font-size: 17px;
+    color: var(--ink);
+  }
+
+  .body > :global(* + *) {
+    margin-top: 0.7em;
+  }
+</style>

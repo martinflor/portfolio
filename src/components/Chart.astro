@@ -1,0 +1,197 @@
+---
+/**
+ * Data-driven figure for insights.
+ *
+ *   <Chart type="line" src="data/insights/<slug>/prices.csv" x="time"
+ *          series={[{ key: "da", label: "Day-ahead" }]} unit="€/MWh"
+ *          label="Day-ahead · Belgium" caption="..." source="ENTSO-E" />
+ *
+ * `src` is relative to `public/`. Any prop that is not a frame prop is passed to the renderer
+ * (see src/charts/renderers.ts). `views` adds a toggle, each view overriding part of the config.
+ */
+import { url } from "../lib/site";
+
+interface Props {
+  type: "line" | "bars" | "merit";
+  src: string;
+  label?: string;
+  caption?: string;
+  source?: string;
+  height?: number;
+  interactive?: boolean;
+  views?: ({ label: string } & Record<string, unknown>)[];
+  [option: string]: unknown;
+}
+
+const { label, caption, source, height = 380, ...config } = Astro.props;
+const payload = JSON.stringify({ ...config, src: url(config.src) });
+const hasControls = Boolean(config.interactive || (config.views && config.views.length > 1));
+const hasStats = config.type === "merit";
+---
+
+<figure class="chart-figure">
+  <div class="chart-frame" data-chart={payload}>
+    <div class="chart-head">
+      {label && <span class="chart-label">{label}</span>}
+      <div class="chart-legend" data-legend></div>
+    </div>
+    {hasControls && <div class="chart-controls" data-controls></div>}
+    <div class="chart-canvas" data-canvas style={`height:${height}px`}></div>
+    {hasStats && <dl class="chart-stats" data-stats></dl>}
+  </div>
+  {
+    (caption || source) && (
+      <figcaption>
+        {caption && <span>{caption}</span>}
+        {source && <span class="source">Source: {source}</span>}
+      </figcaption>
+    )
+  }
+</figure>
+
+<script>
+  import "../charts/client";
+</script>
+
+<style>
+  .chart-figure {
+    margin: 2.2em 0;
+  }
+
+  .chart-frame {
+    padding: 20px 22px 18px;
+    border-radius: 18px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+  }
+
+  .chart-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 20px;
+    min-height: 18px;
+  }
+
+  .chart-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .chart-legend :global(.legend-item) {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .chart-legend :global(.legend-item i) {
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+  }
+
+  .chart-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 28px;
+    margin-top: 16px;
+  }
+
+  .chart-controls :global(.slider) {
+    display: grid;
+    gap: 6px;
+    flex: 1 1 200px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .chart-controls :global(.slider span) {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .chart-controls :global(output) {
+    font-family: var(--font-mono);
+    color: var(--ink);
+  }
+
+  .chart-controls :global(input[type="range"]) {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+
+  .chart-canvas {
+    position: relative;
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .chart-canvas :global(svg [aria-label="tip"] text) {
+    fill: var(--ink);
+  }
+
+  .chart-canvas :global(svg [aria-label="tip"] tspan:first-child) {
+    font-weight: 600;
+  }
+
+  .chart-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px 20px;
+    margin: 14px 0 0;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+
+  .chart-stats :global(dt) {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .chart-stats :global(dd) {
+    margin: 4px 0 0;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  figcaption {
+    display: grid;
+    gap: 4px;
+    margin-top: 12px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  .source {
+    color: var(--faint);
+  }
+
+  @media (max-width: 560px) {
+    .chart-frame {
+      padding: 16px 14px 14px;
+    }
+  }
+</style>

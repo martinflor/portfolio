@@ -1,0 +1,72 @@
+---
+# Copy this file to `my-new-post.mdx` (the file name becomes the URL: /insights/my-new-post/).
+# Files starting with "_" are never published. `draft: true` shows a post locally but not on the live site.
+title: "Where the money in day-ahead spreads went"
+description: "One or two sentences. Shown under the title, in the Insights list and in link previews."
+date: 2026-12-01
+category: Day-ahead          # one main topic; used for the filter on /insights
+tags: [Belgium, Batteries]
+draft: true
+sources:                     # listed at the top of the article; `url` is optional
+  - name: "ENTSO-E Transparency Platform · day-ahead prices"
+    url: "https://transparency.entsoe.eu/"
+takeaways:
+  - "Lead with the result: the number that matters and what changed."
+  - "Two to four short bullets."
+---
+
+import Chart from "../../components/Chart.astro";
+import Callout from "../../components/Callout.astro";
+import Columns from "../../components/Columns.astro";
+import Steps from "../../components/Steps.astro";
+import Embed from "../../components/Embed.astro";
+
+{/* Put data files in public/data/insights/<post-name>/ and reference them without "public/". */}
+export const data = "data/insights/my-new-post";
+
+## First section
+
+Every `##` heading appears in the "On this page" navigation. Inline maths works with $p$ and display maths with $$ … $$.
+
+{/* Time series from a wide CSV: one column for time, one column per series.
+    `resample` ("hour" | "day" | "week" | "month") averages long series; `curve="step"` for block products. */}
+<Chart
+  type="line"
+  src={`${data}/prices.csv`}
+  x="time"
+  series={[
+    { key: "price_be", label: "Belgium", color: "accent" },
+    { key: "price_de", label: "Germany", color: "ink" },
+  ]}
+  unit="€/MWh"
+  views={[
+    { label: "Daily", resample: "day" },
+    { label: "Hourly", curve: "step" },
+  ]}
+  label="Day-ahead price"
+  caption="What the reader should see in this chart."
+  source="ENTSO-E Transparency Platform"
+/>
+
+{/* Grouped bars from a long CSV, with a toggle between two value columns. */}
+<Chart
+  type="bars"
+  src={`${data}/monthly.csv`}
+  x="month"
+  xFormat="month"
+  group="year"
+  y="spread"
+  unit="€/MWh"
+  label="Monthly average spread"
+  views={[
+    { label: "Spread", y: "spread" },
+    { label: "Volume", y: "volume", unit: "MWh" },
+  ]}
+/>
+
+<Callout label="Method note">
+Short side remark, assumption or definition.
+</Callout>
+
+{/* A Plotly figure exported from Python (see tools/plotly_theme.py). */}
+<Embed src={`${data}/figure.html`} title="Describe the chart" height={460} label="Exported from Python" />

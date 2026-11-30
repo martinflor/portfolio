@@ -1,0 +1,105 @@
+---
+interface Props {
+  steps: { title: string; text: string }[];
+  label?: string;
+  caption?: string;
+}
+
+const { steps, label, caption } = Astro.props;
+---
+
+<figure class="steps-figure">
+  <div class="frame">
+    {label && <p class="label">{label}</p>}
+    <ol class="steps">
+      {
+        steps.map((s, i) => (
+          <li>
+            <span class="num">{String(i + 1).padStart(2, "0")}</span>
+            <strong>{s.title}</strong>
+            <span class="text">{s.text}</span>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .steps-figure {
+    margin: 2.2em 0;
+  }
+
+  .frame {
+    padding: 20px 22px 8px;
+    border-radius: 18px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+  }
+
+  .label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+
+  .steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .steps li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 36px minmax(0, 190px) minmax(0, 1fr);
+    gap: 4px 16px;
+    align-items: baseline;
+    margin: 0;
+    padding: 14px 0;
+  }
+
+  .steps li + li {
+    border-top: 1px solid var(--line);
+  }
+
+  .num {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--accent);
+  }
+
+  strong {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--ink);
+  }
+
+  .text {
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  figcaption {
+    margin-top: 12px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  @media (max-width: 560px) {
+    .steps li {
+      grid-template-columns: 28px minmax(0, 1fr);
+    }
+    .text {
+      grid-column: 2;
+    }
+  }
+</style>

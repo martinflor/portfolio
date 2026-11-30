@@ -1,0 +1,38 @@
+---
+/** Side-by-side blocks. Each direct child (e.g. a <div>) becomes a column. */
+---
+
+<div class="columns"><slot /></div>
+
+<style>
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+    margin: 1.6em 0;
+  }
+
+  .columns > :global(*) {
+    margin: 0;
+    padding: 18px 20px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  .columns > :global(* > * + *) {
+    margin-top: 0.6em;
+  }
+
+  .columns :global(h4) {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .columns :global(ul) {
+    margin-bottom: 0;
+    padding-left: 1.1em;
+  }
+</style>

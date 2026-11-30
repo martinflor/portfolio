@@ -1,0 +1,76 @@
+---
+/**
+ * Embeds a standalone HTML chart (e.g. a Plotly export from Python) from `public/`.
+ * Export with `include_plotlyjs="cdn"` and the template in tools/plotly_theme.py to keep files small
+ * and on-brand.
+ */
+import { url } from "../lib/site";
+
+interface Props {
+  src: string;
+  title: string;
+  height?: number;
+  label?: string;
+  caption?: string;
+  source?: string;
+}
+
+const { src, title, height = 480, label, caption, source } = Astro.props;
+---
+
+<figure class="embed-figure">
+  <div class="frame">
+    {label && <p class="label">{label}</p>}
+    <iframe src={url(src)} title={title} loading="lazy" style={`height:${height}px`}></iframe>
+  </div>
+  {
+    (caption || source) && (
+      <figcaption>
+        {caption && <span>{caption}</span>}
+        {source && <span class="source">Source: {source}</span>}
+      </figcaption>
+    )
+  }
+</figure>
+
+<style>
+  .embed-figure {
+    margin: 2.2em 0;
+  }
+
+  .frame {
+    padding: 20px 22px 18px;
+    border-radius: 18px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+  }
+
+  .label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+
+  iframe {
+    display: block;
+    width: 100%;
+    border: 0;
+  }
+
+  figcaption {
+    display: grid;
+    gap: 4px;
+    margin-top: 12px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  .source {
+    color: var(--faint);
+  }
+</style>
