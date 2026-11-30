@@ -2,27 +2,22 @@
 import { Image } from "astro:assets";
 import Base from "../layouts/Base.astro";
 import portrait from "../assets/me.jpg";
-import { getInsights } from "../lib/posts";
-import { SITE, formatDate, url } from "../lib/site";
-
-const latest = (await getInsights()).slice(0, 3);
+import { SITE, url } from "../lib/site";
 
 const experience = [
   {
-    when: "Now",
+    when: "Sep 2025 – Now",
     role: "Business Analyst & Product Owner",
     org: "Irex Consulting",
     text: "Logistics and energy optimisation solution for a Belgian green-hydrogen producer.",
   },
   {
-    when: "PhD",
+    when: "Sep 2023 – Jun 2025",
     role: "Doctoral research",
     org: "UCLouvain & John Cockerill",
     text: "Mathematical modelling and optimisation of microgrids, with applications to energy market participation.",
   },
 ];
-
-const focus = ["Energy markets", "Balancing & flexibility", "Optimisation", "Forecasting", "Data products"];
 ---
 
 <Base>
@@ -41,15 +36,17 @@ const focus = ["Energy markets", "Balancing & flexibility", "Optimisation", "For
           />
           <div>
             <p class="eyebrow">About</p>
-            <h1>Florian Martin</h1>
+            <h1>
+              Florian
+              <span class="surname">
+                Martin
+                <span class="aside">the last name, I promise</span>
+              </span>
+            </h1>
           </div>
         </div>
         <p class="lead">Energy markets, optimisation and the data products in between.</p>
         <div class="bio">
-          <p>
-            I'm a {SITE.role} at {SITE.company}. Before that, my PhD research at UCLouvain with John Cockerill focused on
-            modelling and optimising microgrids, and how they take part in energy markets.
-          </p>
           <p>
             In <a href={url("/insights/")}>Insights</a> I publish data-first notes on balancing, flexibility and power prices,
             mostly built from open market data.
@@ -61,76 +58,39 @@ const focus = ["Energy markets", "Balancing & flexibility", "Optimisation", "For
         </div>
       </section>
 
-      <section class="rows" aria-label="Experience">
-        <h2 class="eyebrow">Experience</h2>
-        {
-          experience.map((e) => (
-            <div class="row">
-              <span class="when">{e.when}</span>
-              <div>
-                <p class="row-title">
-                  {e.role} <span>· {e.org}</span>
-                </p>
-                <p class="row-text">{e.text}</p>
-              </div>
-            </div>
-          ))
-        }
-      </section>
-
-      <section class="rows" aria-label="Focus">
-        <h2 class="eyebrow">Focus</h2>
-        <div class="row row--flat">
-          <ul class="tags">{focus.map((f) => <li>{f}</li>)}</ul>
-        </div>
-      </section>
-
-      <section class="rows" aria-label="Publication">
-        <h2 class="eyebrow">Publication</h2>
-        <a class="row row--link" href="https://www.mdpi.com/2227-9059/13/6/1367" target="_blank" rel="noreferrer">
-          <span class="when">2025</span>
-          <div>
-            <p class="row-title">
-              Optimal fractionation scheduling for radiotherapy treatments with reinforcement learning, tumor growth modeling
-              and outcome modeling
-            </p>
-            <p class="row-text">Biomedicines (MDPI) · co-first author</p>
-          </div>
-          <span class="arrow" aria-hidden="true">↗</span>
-        </a>
-      </section>
-
-      {
-        latest.length > 0 && (
-          <section class="rows" aria-label="Latest insights">
-            <div class="rows-head">
-              <h2 class="eyebrow">Latest insights</h2>
-              <a class="link-arrow" href={url("/insights/")}>
-                All insights
-              </a>
-            </div>
-            {latest.map((post) => (
-              <a class="row row--link" href={url(`/insights/${post.id}/`)}>
-                <span class="when">{formatDate(post.data.date)}</span>
+      <div class="sheet">
+        <section class="rows" aria-label="Experience">
+          <h2 class="eyebrow">Experience</h2>
+          {
+            experience.map((e) => (
+              <div class="row">
+                <span class="when">{e.when}</span>
                 <div>
-                  <p class="row-title">{post.data.title}</p>
-                  <p class="row-text">{post.data.category}</p>
+                  <p class="row-title">
+                    {e.role} <span>· {e.org}</span>
+                  </p>
+                  <p class="row-text">{e.text}</p>
                 </div>
-                <span class="arrow" aria-hidden="true">→</span>
-              </a>
-            ))}
-          </section>
-        )
-      }
+              </div>
+            ))
+          }
+        </section>
 
-      <section class="rows" aria-label="Elsewhere">
-        <h2 class="eyebrow">Elsewhere</h2>
-        <div class="row row--flat links">
-          <a href={SITE.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a>
-          <a href={SITE.github} target="_blank" rel="noreferrer">GitHub ↗</a>
-          <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
-        </div>
-      </section>
+        <section class="rows" aria-label="Publication">
+          <h2 class="eyebrow">Publication</h2>
+          <a class="row row--link" href="https://www.mdpi.com/2227-9059/13/6/1367" target="_blank" rel="noreferrer">
+            <span class="when">2025</span>
+            <div>
+              <p class="row-title">
+                Optimal fractionation scheduling for radiotherapy treatments with reinforcement learning, tumor growth modeling
+                and outcome modeling
+              </p>
+              <p class="row-text">Biomedicines (MDPI) · co-first author</p>
+            </div>
+            <span class="arrow" aria-hidden="true">↗</span>
+          </a>
+        </section>
+      </div>
     </div>
   </div>
 </Base>
@@ -161,10 +121,27 @@ const focus = ["Energy markets", "Balancing & flexibility", "Optimisation", "For
   }
 
   h1 {
+    display: flex;
+    flex-direction: column;
     margin-top: 12px;
     font-size: clamp(40px, 6.4vw, 76px);
-    line-height: 1;
+    line-height: 0.92;
     letter-spacing: -0.045em;
+  }
+
+  .surname {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+  }
+
+  .aside {
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.3;
+    color: var(--muted);
   }
 
   .lead {
@@ -199,25 +176,34 @@ const focus = ["Energy markets", "Balancing & flexibility", "Optimisation", "For
     margin-top: 32px;
   }
 
-  .rows {
+  .sheet {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) auto;
+    column-gap: 36px;
     margin-top: 72px;
   }
 
-  .rows-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
+  .rows {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+  }
+
+  .rows + .rows {
+    margin-top: 56px;
   }
 
   .rows h2 {
+    grid-column: 1 / -1;
     font-weight: 400;
     margin-bottom: 14px;
   }
 
   .row {
     display: grid;
-    grid-template-columns: 112px minmax(0, 1fr) auto;
-    gap: 16px;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    align-items: center;
     padding: 18px 0;
     border-top: 1px solid var(--line);
   }
@@ -226,14 +212,10 @@ const focus = ["Energy markets", "Balancing & flexibility", "Optimisation", "For
     border-bottom: 1px solid var(--line);
   }
 
-  .row--flat {
-    display: block;
-  }
-
   .when {
-    padding-top: 2px;
     font-family: var(--font-mono);
     font-size: 12px;
+    white-space: nowrap;
     color: var(--muted);
   }
 
@@ -269,36 +251,6 @@ const focus = ["Energy markets", "Balancing & flexibility", "Optimisation", "For
     transform: translateX(3px);
   }
 
-  .tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .tags li {
-    padding: 6px 12px;
-    border-radius: 999px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    font-size: 14px;
-    color: var(--ink);
-  }
-
-  .links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px 28px;
-    font-size: 16px;
-    color: var(--ink);
-  }
-
-  .links a:hover {
-    color: var(--accent);
-  }
-
   @media (max-width: 900px) {
     .about {
       padding-top: 32px;
@@ -306,7 +258,12 @@ const focus = ["Energy markets", "Balancing & flexibility", "Optimisation", "For
   }
 
   @media (max-width: 560px) {
+    .sheet,
+    .rows {
+      display: block;
+    }
     .row {
+      display: grid;
       grid-template-columns: 1fr auto;
       gap: 6px 12px;
     }
