@@ -10,11 +10,13 @@
   --surface-2: #ececee;
   --ink: #0f0f0f;
   --text: #3f3f46;
-  --muted: #71717a;
+  --muted: #63636b;
   --faint: #a1a1aa;
   --line: rgba(15, 15, 15, 0.1);
   --line-strong: rgba(15, 15, 15, 0.18);
   --accent: #de4f1e;
+  /* Accent for text under 24px: --accent itself is 3.6:1 on --bg. */
+  --accent-text: #b93f12;
   --accent-soft: rgba(222, 79, 30, 0.1);
 
   /* Chart palette: ink + accent first, then greys for context series. */
@@ -45,6 +47,7 @@
   --line: rgba(255, 255, 255, 0.09);
   --line-strong: rgba(255, 255, 255, 0.17);
   --accent: #f26430;
+  --accent-text: var(--accent);
   --accent-soft: rgba(242, 100, 48, 0.14);
 
   --chart-1: #ecebe7;
@@ -69,6 +72,52 @@ html {
   scroll-padding-top: 96px;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Page-to-page continuity: an article's title travels from the list into the page.
+   Browsers without cross-document view transitions simply navigate. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+::view-transition-group(*) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+::view-transition-group(root) {
+  animation-duration: 220ms;
+}
+
+/* Leaving elements clear out fast so arriving ones never slide over a ghost. */
+::view-transition-old(*):only-child {
+  animation-duration: 120ms;
+}
+
+/* The header stays still while the page under it changes. */
+.site-header {
+  view-transition-name: site-header;
+}
+
+/* Only while filtering a list does the footer travel with the content above it. */
+.vt-filter .site-footer {
+  view-transition-name: site-footer;
+}
+
+/* Titles change size between list and article: crossfade at natural size instead of stretching. */
+::view-transition-old(*.title),
+::view-transition-new(*.title) {
+  height: 100%;
+  object-fit: none;
+  object-position: left top;
+}
+
 body {
   margin: 0;
   background: var(--bg);
@@ -78,7 +127,6 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  transition: background-color 0.2s ease;
 }
 
 img,
@@ -143,7 +191,7 @@ p {
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
@@ -158,7 +206,7 @@ p {
 
 .pill--accent {
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .btn {
@@ -222,7 +270,9 @@ p {
   padding: 0 14px;
   border-radius: 999px;
   cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease;
+  /* Same shadow shape when idle, so the pressed shadow interpolates instead of snapping. */
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0);
+  transition: color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .segmented button:hover {
@@ -233,6 +283,28 @@ p {
   background: var(--surface);
   color: var(--ink);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+main:focus {
+  outline: none;
+}
+
+.skip-link {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 14px;
+  font-weight: 500;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus-visible {
+  transform: none;
 }
 
 .visually-hidden {
@@ -254,6 +326,14 @@ p {
 
 .prose > * + * {
   margin-top: 1.1em;
+}
+
+/* Running text keeps a ~75 character measure (Geist ch is wide, so em); figures use the full column. */
+.prose > p,
+.prose > ul,
+.prose > ol,
+.prose > blockquote {
+  max-width: 32em;
 }
 
 .prose h2 {
@@ -284,7 +364,7 @@ p {
 }
 
 .prose a:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .prose strong {
@@ -295,6 +375,10 @@ p {
 .prose ul,
 .prose ol {
   padding-left: 1.25em;
+}
+
+.prose li {
+  text-wrap: pretty;
 }
 
 .prose li + li {

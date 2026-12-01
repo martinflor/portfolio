@@ -68,13 +68,24 @@ const line: Renderer = async (config, slots) => {
     ? resample(valid, x, series.map((s) => s.key), config.resample)
     : valid;
 
-  renderLegend(
-    slots.legend,
-    series.length > 1 ? series.map((s, i) => ({ label: s.label ?? s.key, color: colors[i] })) : [],
-  );
+  const band = config.band as { lower: string; upper: string; label?: string } | undefined;
+  const legendItems: LegendItem[] = [];
+  if (band) {
+    legendItems.push({ label: band.label ?? "Band", color: colors[0], opacity: 0.25 });
+  }
+  if (series.length > 1 || band) {
+    legendItems.push(...series.map((s, i) => ({ label: s.label ?? s.key, color: colors[i] })));
+  }
+  renderLegend(slots.legend, legendItems);
 
   const title = (d: Row) =>
-    [fmtX(d[x]), ...series.map((s) => `${s.label ?? s.key}   ${formatNumber(d[s.key] as number, digits)} ${unit}`)].join("\n");
+    [
+      fmtX(d[x]),
+      ...series.map((s) => `${s.label ?? s.key}   ${formatNumber(d[s.key] as number, digits)} ${unit}`),
+      ...(band
+        ? [`${band.label ?? "Band"}   ${formatNumber(d[band.lower] as number, digits)}–${formatNumber(d[band.upper] as number, digits)} ${unit}`]
+        : []),
+    ].join("\n");
 
   const plot = Plot.plot({
     width: slots.width,
@@ -98,6 +109,18 @@ const line: Renderer = async (config, slots) => {
     },
     marks: [
       Plot.ruleY([0], { stroke: "var(--chart-axis)" }),
+      ...(band
+        ? [
+            Plot.areaY(data, {
+              x,
+              y1: band.lower,
+              y2: band.upper,
+              fill: colors[0],
+              fillOpacity: 0.16,
+              curve,
+            }),
+          ]
+        : []),
       // Drawn in reverse so the first series sits on top.
       ...series
         .map((s, i) =>

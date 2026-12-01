@@ -2,13 +2,13 @@
 import { Image } from "astro:assets";
 import Base from "../layouts/Base.astro";
 import portrait from "../assets/me.jpg";
-import { SITE, url } from "../lib/site";
+import { getInsights } from "../lib/posts";
+import { SITE, readingTime, url } from "../lib/site";
 
-const experience = [
+const experience: { when: string; role: string; org?: string; text: string }[] = [
   {
     when: "Sep 2025 – Now",
-    role: "Business Analyst & Product Owner",
-    org: "Irex Consulting",
+    role: "Lead Consultant",
     text: "Logistics and energy optimisation solution for a Belgian green-hydrogen producer.",
   },
   {
@@ -18,102 +18,128 @@ const experience = [
     text: "Mathematical modelling and optimisation of microgrids, with applications to energy market participation.",
   },
 ];
+
+const latest = (await getInsights()).slice(0, 3);
+const monthYear = (d: Date) => d.toLocaleDateString("en-GB", { month: "short", year: "numeric" });
 ---
 
 <Base>
   <div class="container about">
-    <div class="content">
-      <section class="intro">
-        <div class="hero">
-          <Image
-            src={portrait}
-            alt="Portrait of Florian Martin"
-            width={280}
-            height={280}
-            class="photo"
-            loading="eager"
-            fetchpriority="high"
-          />
-          <div>
-            <p class="eyebrow">About</p>
-            <h1>
-              Florian
-              <span class="surname">
-                Martin
-                <span class="aside">the last name, I promise</span>
-              </span>
-            </h1>
-          </div>
-        </div>
-        <p class="lead">Energy markets, optimisation and the data products in between.</p>
-        <div class="bio">
-          <p>
-            In <a href={url("/insights/")}>Insights</a> I publish data-first notes on balancing, flexibility and power prices,
-            mostly built from open market data.
-          </p>
-        </div>
-        <div class="cta">
-          <a class="btn" href={url("/insights/")}>Read insights</a>
-          <a class="btn btn--ghost" href={`mailto:${SITE.email}`}>Get in touch</a>
-        </div>
+    <section class="intro" aria-labelledby="intro-name">
+      <div class="hero">
+        <Image
+          src={portrait}
+          alt="Portrait of Florian Martin"
+          width={280}
+          height={280}
+          class="photo"
+          loading="eager"
+          fetchpriority="high"
+        />
+        <h1 id="intro-name">
+          Florian
+          <span class="surname">
+            Martin
+            <span class="aside">the last name, I promise</span>
+          </span>
+        </h1>
+      </div>
+      <p class="lead">Energy markets, optimisation and the data products in between.</p>
+      <p class="bio">
+        In <a href={url("/insights/")}>Insights</a> I publish data-first notes on balancing, flexibility and power prices,
+        mostly built from open market data.
+      </p>
+      <div class="cta">
+        <a class="btn" href={url("/insights/")}>Read insights</a>
+        <a class="btn btn--ghost" href={`mailto:${SITE.email}`}>Email me</a>
+      </div>
+    </section>
+
+    <div class="sheet">
+      {
+        latest.length > 0 && (
+          <section class="rows" aria-labelledby="latest-title">
+            <h2 id="latest-title" class="eyebrow">Latest insights</h2>
+            {latest.map((p) => (
+              <a class="row row--link" href={url(`/insights/${p.id}/`)}>
+                <time class="when" datetime={p.data.date.toISOString()}>
+                  {monthYear(p.data.date)}
+                </time>
+                <div>
+                  <p class="row-title" style={`view-transition-name: title-${p.id}; view-transition-class: title`}>
+                    {p.data.title}
+                  </p>
+                  <p class="row-text">
+                    {p.data.category} · {readingTime(p.body)} min read
+                  </p>
+                </div>
+                <span class="arrow" aria-hidden="true">→</span>
+              </a>
+            ))}
+          </section>
+        )
+      }
+
+      <section class="rows" aria-labelledby="experience-title">
+        <h2 id="experience-title" class="eyebrow">Experience</h2>
+        {
+          experience.map((e) => (
+            <div class="row">
+              <span class="when">{e.when}</span>
+              <div>
+                <p class="row-title">
+                  {e.role}
+                  {e.org && <span>{` · ${e.org}`}</span>}
+                </p>
+                <p class="row-text">{e.text}</p>
+              </div>
+            </div>
+          ))
+        }
       </section>
 
-      <div class="sheet">
-        <section class="rows" aria-label="Experience">
-          <h2 class="eyebrow">Experience</h2>
-          {
-            experience.map((e) => (
-              <div class="row">
-                <span class="when">{e.when}</span>
-                <div>
-                  <p class="row-title">
-                    {e.role} <span>· {e.org}</span>
-                  </p>
-                  <p class="row-text">{e.text}</p>
-                </div>
-              </div>
-            ))
-          }
-        </section>
-
-        <section class="rows" aria-label="Publication">
-          <h2 class="eyebrow">Publication</h2>
-          <a class="row row--link" href="https://www.mdpi.com/2227-9059/13/6/1367" target="_blank" rel="noreferrer">
-            <span class="when">2025</span>
-            <div>
-              <p class="row-title">
-                Optimal fractionation scheduling for radiotherapy treatments with reinforcement learning, tumor growth modeling
-                and outcome modeling
-              </p>
-              <p class="row-text">Biomedicines (MDPI) · co-first author</p>
-            </div>
-            <span class="arrow" aria-hidden="true">↗</span>
-          </a>
-        </section>
-      </div>
+      <section class="rows" aria-labelledby="publication-title">
+        <h2 id="publication-title" class="eyebrow">Publication</h2>
+        <a class="row row--link" href="https://www.mdpi.com/2227-9059/13/6/1367" target="_blank" rel="noreferrer">
+          <span class="when">2025</span>
+          <div>
+            <p class="row-title">
+              Optimal fractionation scheduling for radiotherapy treatments with reinforcement learning, tumor growth modeling
+              and outcome modeling
+            </p>
+            <p class="row-text">Biomedicines (MDPI) · co-first author<span class="visually-hidden"> (opens in new tab)</span></p>
+          </div>
+          <span class="arrow" aria-hidden="true">↗</span>
+        </a>
+      </section>
     </div>
   </div>
 </Base>
 
 <style>
   .about {
-    padding-top: 64px;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+    gap: clamp(56px, 7vw, 104px);
+    padding-top: 72px;
   }
 
-  .content {
-    max-width: 760px;
+  .intro {
+    position: sticky;
+    top: 112px;
   }
 
   .hero {
     display: flex;
     align-items: center;
-    gap: clamp(18px, 3vw, 32px);
+    gap: clamp(18px, 2.4vw, 28px);
   }
 
   .hero :global(.photo) {
     flex: none;
-    width: clamp(88px, 14vw, 140px);
-    height: clamp(88px, 14vw, 140px);
+    width: clamp(88px, 10vw, 124px);
+    height: clamp(88px, 10vw, 124px);
     border-radius: 999px;
     object-fit: cover;
     object-position: 50% 30%;
@@ -123,10 +149,9 @@ const experience = [
   h1 {
     display: flex;
     flex-direction: column;
-    margin-top: 12px;
-    font-size: clamp(40px, 6.4vw, 76px);
+    font-size: clamp(40px, 5.4vw, 72px);
     line-height: 0.92;
-    letter-spacing: -0.045em;
+    letter-spacing: -0.04em;
   }
 
   .surname {
@@ -145,19 +170,17 @@ const experience = [
   }
 
   .lead {
-    margin-top: 32px;
+    margin-top: 36px;
     max-width: 22ch;
-    font-size: clamp(22px, 2.4vw, 28px);
+    font-size: clamp(22px, 2.2vw, 27px);
     line-height: 1.25;
     letter-spacing: -0.02em;
     color: var(--ink);
   }
 
   .bio {
-    display: grid;
-    gap: 14px;
-    margin-top: 26px;
-    max-width: 56ch;
+    margin-top: 18px;
+    max-width: 44ch;
     font-size: 17px;
     line-height: 1.65;
   }
@@ -167,6 +190,10 @@ const experience = [
     text-decoration: underline;
     text-decoration-color: var(--accent);
     text-underline-offset: 3px;
+  }
+
+  .bio a:hover {
+    color: var(--accent-text);
   }
 
   .cta {
@@ -179,8 +206,9 @@ const experience = [
   .sheet {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr) auto;
-    column-gap: 36px;
-    margin-top: 72px;
+    column-gap: 32px;
+    /* Optical: first rule lines up with the portrait's top edge. */
+    padding-top: 6px;
   }
 
   .rows {
@@ -190,7 +218,7 @@ const experience = [
   }
 
   .rows + .rows {
-    margin-top: 56px;
+    margin-top: 64px;
   }
 
   .rows h2 {
@@ -203,7 +231,7 @@ const experience = [
     display: grid;
     grid-template-columns: subgrid;
     grid-column: 1 / -1;
-    align-items: center;
+    align-items: baseline;
     padding: 18px 0;
     border-top: 1px solid var(--line);
   }
@@ -224,6 +252,7 @@ const experience = [
     font-weight: 500;
     line-height: 1.35;
     color: var(--ink);
+    transition: color 0.15s ease;
   }
 
   .row-title span {
@@ -244,20 +273,34 @@ const experience = [
 
   .row--link:hover .row-title,
   .row--link:hover .arrow {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .row--link:hover .arrow {
     transform: translateX(3px);
   }
 
-  @media (max-width: 900px) {
+  @media (max-width: 1100px) {
     .about {
-      padding-top: 32px;
+      grid-template-columns: minmax(0, 1fr);
+      max-width: calc(760px + 2 * var(--gutter));
+      margin-left: 0;
+      gap: 80px;
+      padding-top: 48px;
+    }
+    .intro {
+      position: static;
+    }
+    .sheet {
+      padding-top: 0;
     }
   }
 
   @media (max-width: 560px) {
+    .about {
+      padding-top: 32px;
+      gap: 64px;
+    }
     .sheet,
     .rows {
       display: block;

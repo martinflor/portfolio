@@ -44,8 +44,9 @@ const ogImage = new URL(url("og.jpg"), Astro.site);
     <slot name="head" />
   </head>
   <body>
+    <a class="skip-link" href="#main">Skip to content</a>
     <Header />
-    <main>
+    <main id="main" tabindex="-1">
       <slot />
     </main>
     <Footer />

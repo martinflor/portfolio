@@ -3,8 +3,7 @@ export const SITE = {
   title: "Florian Martin — Energy markets, optimisation & data",
   description:
     "Florian Martin writes data-first insights on energy markets: balancing, flexibility and power prices.",
-  role: "Business Analyst & Product Owner",
-  company: "Irex Consulting",
+  role: "Energy markets enthusiast",
   email: "martinflor.eng@gmail.com",
   linkedin: "https://www.linkedin.com/in/florian-martin-554350239/",
   github: "https://github.com/martinflor",

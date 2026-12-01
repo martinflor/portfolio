@@ -36,7 +36,9 @@ const hasStats = config.type === "merit";
       <div class="chart-legend" data-legend></div>
     </div>
     {hasControls && <div class="chart-controls" data-controls></div>}
-    <div class="chart-canvas" data-canvas style={`height:${height}px`}></div>
+    <div class="chart-canvas" data-canvas style={`height:${height}px`}>
+      <div class="chart-status"><p>Loading data…</p></div>
+    </div>
     {hasStats && <dl class="chart-stats" data-stats></dl>}
   </div>
   {
@@ -79,7 +81,7 @@ const hasStats = config.type === "merit";
     font-size: 11px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .chart-legend {
@@ -142,6 +144,22 @@ const hasStats = config.type === "merit";
     color: var(--muted);
   }
 
+  .chart-canvas :global(.chart-status) {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 14px;
+    height: 100%;
+    padding: 0 24px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .chart-canvas :global(.chart-status p) {
+    max-width: 36ch;
+  }
+
   .chart-canvas :global(svg [aria-label="tip"] text) {
     fill: var(--ink);
   }
@@ -161,7 +179,7 @@ const hasStats = config.type === "merit";
 
   .chart-stats :global(dt) {
     font-family: var(--font-mono);
-    font-size: 10.5px;
+    font-size: 11px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--muted);
@@ -186,7 +204,7 @@ const hasStats = config.type === "merit";
   }
 
   .source {
-    color: var(--faint);
+    color: var(--muted);
   }
 
   @media (max-width: 560px) {

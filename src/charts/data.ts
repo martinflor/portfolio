@@ -33,6 +33,8 @@ export function loadData<T = Row[]>(src: string): Promise<T> {
         return out;
       });
     });
+    // Drop failed loads so "Try again" fetches afresh.
+    promise.catch(() => cache.delete(src));
     cache.set(src, promise);
   }
   return cache.get(src) as Promise<T>;

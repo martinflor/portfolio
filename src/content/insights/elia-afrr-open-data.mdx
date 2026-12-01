@@ -26,14 +26,14 @@ The automatic Frequency Restoration Reserve (aFRR) capacity market pays flexible
 
 <Columns>
 <div>
-#### Product and timing
+### Product and timing
 
 - Separate products: **UP** and **DOWN**
 - Cleared per 4-hour block (00–04, 04–08, …, 20–24)
 - Bids are submitted day-ahead, at 09:00
 </div>
 <div>
-#### Bid variables
+### Bid variables
 
 - Bid price $p$ in €/MW/h
 - Bid volume $q$ in MW
@@ -90,12 +90,12 @@ For each block, the market forms a merit order: bids sorted by ascending price, 
 
 <Columns>
 <div>
-#### Case A: out of the merit order
+### Case A: out of the merit order
 
 If cheaper bids already cover the required volume, a high bid is rejected. You earn nothing, and may have priced yourself out unnecessarily.
 </div>
 <div>
-#### Case B: in the merit order
+### Case B: in the merit order
 
 If your bid is below the last accepted level, you can be fully or partially awarded. Under pay-as-bid, you are paid your own price.
 </div>
@@ -176,13 +176,13 @@ The replay is not perfect, though: it remains a proxy for backtesting.
 
 <Columns>
 <div>
-#### Limitations
+### Limitations
 
 - Historical replay assumes the past is informative.
 - It does not reflect the complexity of the algorithms used by the PICASSO platform.
 </div>
 <div>
-#### Next steps
+### Next steps
 
 - Condition results on exogenous data (e.g. cross-zonal capacity).
 - Package the model as a reproducible notebook and dashboard.
