@@ -35,7 +35,7 @@ const { title, description, date, updated, category, tags, takeaways, sources } 
           <span aria-hidden="true">/</span>
           <span>{category}</span>
         </nav>
-        <h1>{title}</h1>
+        <h1 style={`view-transition-name: title-${post.id}; view-transition-class: title`}>{title}</h1>
         <p class="dek">{description}</p>
         {
           sources.length > 0 && (
@@ -46,7 +46,7 @@ const { title, description, date, updated, category, tags, takeaways, sources } 
                   <li>
                     {s.url ? (
                       <a href={s.url} target="_blank" rel="noreferrer">
-                        {s.name} ↗
+                        {s.name} <span aria-hidden="true">↗</span><span class="visually-hidden"> (opens in new tab)</span>
                       </a>
                     ) : (
                       s.name
@@ -119,8 +119,10 @@ const { title, description, date, updated, category, tags, takeaways, sources } 
             <p class="eyebrow">Written by</p>
             <p class="name">{SITE.name}</p>
             <p class="bio">
-              {SITE.role}, working on optimisation and data products for energy markets.{" "}
-              <a href={SITE.linkedin} target="_blank" rel="noreferrer">Follow on LinkedIn ↗</a>
+              Works on optimisation and data products for energy markets.{" "}
+              <a href={SITE.linkedin} target="_blank" rel="noreferrer">
+                Follow on LinkedIn <span aria-hidden="true">↗</span><span class="visually-hidden"> (opens in new tab)</span>
+              </a>
             </p>
           </div>
         </aside>
@@ -139,7 +141,7 @@ const { title, description, date, updated, category, tags, takeaways, sources } 
               {more.map((p) => (
                 <a class="card" href={url(`/insights/${p.id}/`)}>
                   <span class="pill">{p.data.category}</span>
-                  <h3>{p.data.title}</h3>
+                  <h3 style={`view-transition-name: title-${p.id}; view-transition-class: title`}>{p.data.title}</h3>
                   <p>{p.data.description}</p>
                   <span class="card-date">{formatDate(p.data.date)}</span>
                 </a>

@@ -78,6 +78,46 @@ html {
   }
 }
 
+/* Page-to-page continuity: an article's title travels from the list into the page.
+   Browsers without cross-document view transitions simply navigate. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+::view-transition-group(*) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+::view-transition-group(root) {
+  animation-duration: 220ms;
+}
+
+/* Leaving elements clear out fast so arriving ones never slide over a ghost. */
+::view-transition-old(*):only-child {
+  animation-duration: 120ms;
+}
+
+/* The header stays still while the page under it changes. */
+.site-header {
+  view-transition-name: site-header;
+}
+
+/* Only while filtering a list does the footer travel with the content above it. */
+.vt-filter .site-footer {
+  view-transition-name: site-footer;
+}
+
+/* Titles change size between list and article: crossfade at natural size instead of stretching. */
+::view-transition-old(*.title),
+::view-transition-new(*.title) {
+  height: 100%;
+  object-fit: none;
+  object-position: left top;
+}
+
 body {
   margin: 0;
   background: var(--bg);
@@ -87,7 +127,6 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  transition: background-color 0.2s ease;
 }
 
 img,
@@ -231,7 +270,9 @@ p {
   padding: 0 14px;
   border-radius: 999px;
   cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease;
+  /* Same shadow shape when idle, so the pressed shadow interpolates instead of snapping. */
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0);
+  transition: color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .segmented button:hover {

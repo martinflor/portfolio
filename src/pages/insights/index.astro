@@ -16,7 +16,9 @@ const categories = [...new Set(posts.map((p) => p.data.category))].sort();
 
     <section class="all" aria-labelledby="all-title">
       <div class="all-head">
-        <h2 id="all-title" class="eyebrow">All articles · {posts.length}</h2>
+        <h2 id="all-title" class="eyebrow">
+          <span data-count aria-live="polite">{posts.length} {posts.length === 1 ? "article" : "articles"}</span>
+        </h2>
         {
           categories.length > 1 && (
             <div class="segmented" role="group" aria-label="Filter by topic" data-filter>
@@ -36,11 +38,11 @@ const categories = [...new Set(posts.map((p) => p.data.category))].sort();
       <ol class="list">
         {
           posts.map((post) => (
-            <li data-category={post.data.category}>
+            <li data-category={post.data.category} style={`view-transition-name: row-${post.id}`}>
               <a href={url(`/insights/${post.id}/`)}>
                 <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
                 <div class="item-body">
-                  <h3>{post.data.title}</h3>
+                  <h3 style={`view-transition-name: title-${post.id}; view-transition-class: title`}>{post.data.title}</h3>
                   <p>{post.data.description}</p>
                   <div class="item-meta">
                     <span class="pill">{post.data.category}</span>
@@ -60,13 +62,36 @@ const categories = [...new Set(posts.map((p) => p.data.category))].sort();
 
 <script>
   const filter = document.querySelector<HTMLElement>("[data-filter]");
+  const count = document.querySelector<HTMLElement>("[data-count]");
+  const items = [...document.querySelectorAll<HTMLElement>(".list li")];
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  let latest: ViewTransition | undefined;
+  const plural = (n: number) => `${n} ${n === 1 ? "article" : "articles"}`;
+
+  const apply = (value: string) => {
+    let shown = 0;
+    for (const li of items) {
+      li.hidden = Boolean(value) && li.dataset.category !== value;
+      if (!li.hidden) shown++;
+    }
+    if (count) count.textContent = value ? `${shown} of ${plural(items.length)} in ${value}` : plural(items.length);
+  };
+
   filter?.addEventListener("click", (event) => {
     const button = (event.target as HTMLElement).closest("button");
-    if (!button) return;
-    const value = button.dataset.value;
+    if (!button || button.getAttribute("aria-pressed") === "true") return;
     filter.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
-    document.querySelectorAll<HTMLElement>(".list li").forEach((li) => {
-      li.hidden = Boolean(value) && li.dataset.category !== value;
+    const value = button.dataset.value ?? "";
+    // Rows that stay slide into their new place; the rest fade out.
+    // A skipped transition (rapid clicks, hidden tab) still applies the filter; ignore its rejection.
+    if (!document.startViewTransition || still.matches) return apply(value);
+    const html = document.documentElement;
+    html.classList.add("vt-filter");
+    const transition = (latest = document.startViewTransition(() => apply(value)));
+    transition.ready.catch(() => {});
+    // A quick second click skips this transition; only the newest one may clear the class.
+    transition.finished.finally(() => {
+      if (latest === transition) html.classList.remove("vt-filter");
     });
   });
 </script>

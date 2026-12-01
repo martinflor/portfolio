@@ -6,8 +6,8 @@ import { SITE } from "../lib/site";
   <div class="container row">
     <p class="copy">© {new Date().getFullYear()} {SITE.name}</p>
     <nav aria-label="Footer">
-      <a href={SITE.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
-      <a href={SITE.github} target="_blank" rel="noreferrer">GitHub</a>
+      <a href={SITE.linkedin} target="_blank" rel="noreferrer">LinkedIn<span class="visually-hidden"> (opens in new tab)</span></a>
+      <a href={SITE.github} target="_blank" rel="noreferrer">GitHub<span class="visually-hidden"> (opens in new tab)</span></a>
       <a href={`mailto:${SITE.email}`}>Email</a>
     </nav>
   </div>

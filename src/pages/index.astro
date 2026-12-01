@@ -8,7 +8,7 @@ import { SITE, readingTime, url } from "../lib/site";
 const experience: { when: string; role: string; org?: string; text: string }[] = [
   {
     when: "Sep 2025 – Now",
-    role: "Energy markets enthusiast",
+    role: "Lead Consultant",
     text: "Logistics and energy optimisation solution for a Belgian green-hydrogen producer.",
   },
   {
@@ -51,7 +51,7 @@ const monthYear = (d: Date) => d.toLocaleDateString("en-GB", { month: "short", y
       </p>
       <div class="cta">
         <a class="btn" href={url("/insights/")}>Read insights</a>
-        <a class="btn btn--ghost" href={`mailto:${SITE.email}`}>Get in touch</a>
+        <a class="btn btn--ghost" href={`mailto:${SITE.email}`}>Email me</a>
       </div>
     </section>
 
@@ -66,7 +66,9 @@ const monthYear = (d: Date) => d.toLocaleDateString("en-GB", { month: "short", y
                   {monthYear(p.data.date)}
                 </time>
                 <div>
-                  <p class="row-title">{p.data.title}</p>
+                  <p class="row-title" style={`view-transition-name: title-${p.id}; view-transition-class: title`}>
+                    {p.data.title}
+                  </p>
                   <p class="row-text">
                     {p.data.category} · {readingTime(p.body)} min read
                   </p>
@@ -105,7 +107,7 @@ const monthYear = (d: Date) => d.toLocaleDateString("en-GB", { month: "short", y
               Optimal fractionation scheduling for radiotherapy treatments with reinforcement learning, tumor growth modeling
               and outcome modeling
             </p>
-            <p class="row-text">Biomedicines (MDPI) · co-first author</p>
+            <p class="row-text">Biomedicines (MDPI) · co-first author<span class="visually-hidden"> (opens in new tab)</span></p>
           </div>
           <span class="arrow" aria-hidden="true">↗</span>
         </a>

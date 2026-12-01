@@ -36,7 +36,9 @@ const hasStats = config.type === "merit";
       <div class="chart-legend" data-legend></div>
     </div>
     {hasControls && <div class="chart-controls" data-controls></div>}
-    <div class="chart-canvas" data-canvas style={`height:${height}px`}></div>
+    <div class="chart-canvas" data-canvas style={`height:${height}px`}>
+      <div class="chart-status"><p>Loading data…</p></div>
+    </div>
     {hasStats && <dl class="chart-stats" data-stats></dl>}
   </div>
   {
@@ -140,6 +142,22 @@ const hasStats = config.type === "merit";
     margin-top: 14px;
     font-size: 13px;
     color: var(--muted);
+  }
+
+  .chart-canvas :global(.chart-status) {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 14px;
+    height: 100%;
+    padding: 0 24px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .chart-canvas :global(.chart-status p) {
+    max-width: 36ch;
   }
 
   .chart-canvas :global(svg [aria-label="tip"] text) {
