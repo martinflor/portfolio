@@ -11,7 +11,7 @@ import Diagram from "./Diagram.astro";
   caption="Published Elia / ENTSO-E series that may enter the D+1 horizon. Sparklines are schematic day shapes (load dual peak, PV bell, wind variability, residual)."
   source="Timestral day-ahead profile"
 >
-  <svg viewBox="0 0 760 300" role="img" aria-labelledby="ti-title ti-desc">
+  <svg viewBox="0 0 780 300" role="img" aria-labelledby="ti-title ti-desc" overflow="visible">
     <title id="ti-title">Inputs into Timestral at the day-ahead gate</title>
     <desc id="ti-desc"
       >Four day-ahead series — load, wind, solar and residual load — each shown as a schematic daily curve, converging into Timestral, which outputs a day-ahead price fan.</desc
@@ -115,7 +115,8 @@ import Diagram from "./Diagram.astro";
     <path class="out-line" d="M656 150 C688 150 708 150 724 150"></path>
     <path class="out-band" d="M656 138 C688 132 708 126 724 122"></path>
     <path class="out-band" d="M656 162 C688 168 708 174 724 178"></path>
-    <text class="out-label" x="656" y="216">DA price · p10–p90</text>
+    <text class="out-label" x="690" y="212" text-anchor="middle">DA price</text>
+    <text class="out-label" x="690" y="226" text-anchor="middle">p10-p90</text>
   </svg>
 </Diagram>
 
