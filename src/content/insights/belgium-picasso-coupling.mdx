@@ -16,9 +16,9 @@ takeaways:
 ---
 
 import Chart from "../../components/Chart.astro";
-import Callout from "../../components/Callout.astro";
-import Columns from "../../components/Columns.astro";
 import Steps from "../../components/Steps.astro";
+import ImbalanceScheme from "../../components/ImbalanceScheme.astro";
+import Term from "../../components/Term.astro";
 
 export const data = "data/insights/belgium-picasso-coupling";
 
@@ -50,53 +50,11 @@ The sample is one year of quarter-hours, from **30 November 2025** to **30 Novem
 
 ## Imbalance, in one page
 
-Balance Responsible Parties (BRPs) are settled on the difference between their nominated and metered position. The **system imbalance (SI)** of the Belgian LFC block decides which side of the market is scarce.
+Balance Responsible Parties (BRPs) are settled on the difference between their nominated and metered position. The **system imbalance (SI)** of the Belgian LFC block decides which side of the market is scarce — and therefore whether ELIA needs upward or downward regulation.
 
-<Columns>
-<div>
-### System short (SI ≪ 0)
+Hover a zone on the schematic — **short**, **deadband**, or **long** — to see the price formula and the components that can set it.
 
-ELIA needs **upward** regulation. The imbalance price is
-
-$$\mathrm{MIP} + \alpha$$
-
-BRPs that are short pay; BRPs that are long are paid.
-</div>
-<div>
-### System long (SI ≫ 0)
-
-ELIA needs **downward** regulation. The imbalance price is
-
-$$\mathrm{MDP} - \alpha$$
-
-Since connection to MARI/PICASSO, $\alpha'(t) = 0$.
-</div>
-</Columns>
-
-Around SI ≈ 0, a **deadband** (25 MW in the T&C BRP) softens the signal. The **α** component still adds a scarcity incentive when |SI| is large.
-
-<Callout label="MIP / MDP">
-MIP and MDP are not “the PICASSO price”. They are the **marginal incremental / decremental prices** published by ELIA: the max or min across the activated balancing components that are allowed to set the imbalance price in that quarter-hour (aFRR, mFRR, inter-TSO, and bound by floor/cap).
-</Callout>
-
-## aFRR, mFRR, IGCC — and PICASSO
-
-<Columns>
-<div>
-### aFRR
-
-Automatic Frequency Restoration Reserve. Activated continuously from the ACE controller. Energy is exchanged on **PICASSO** when Belgium is connected and cross-zonal capacity is available.
-</div>
-<div>
-### mFRR
-
-Manual Frequency Restoration Reserve (direct / scheduled activation). Cleared on **MARI** when available. Slower, often used for larger or more persistent imbalances.
-</div>
-</Columns>
-
-**IGCC** nets opposing imbalances between TSOs before aFRR runs. It reduces the aFRR demand but does not, by itself, set a European aFRR price.
-
-**PICASSO** builds a common aFRR energy merit order. When Belgium is **coupled**, the local aFRR demand can be met partly abroad, and the published aFRR price reflects the **cross-border** clearing under ATC / LFC constraints. When Belgium is **decoupled** (or capacity is zero), the same demand must be covered with Belgian bids only.
+<ImbalanceScheme />
 
 ## Who actually sets the price?
 
@@ -104,11 +62,11 @@ For each quarter-hour outside the deadband, we compare MIP (if short) or MDP (if
 
 - **aFRR** — matches `afrrpriceup` / `afrrpricedown`
 - **mFRR** — matches the available mFRR price
-- **floor / cap** — matches ELIA’s published bound
+- <Term label="floor / cap">**Floor** and **cap** are Elia’s imbalance-price bounds for the ISP (ods166: `floorprice`, `cap`). Outside the deadband, MIP = max(aFRR, mFRR, …, **floor**) and MDP = min(aFRR, mFRR, …, **cap**). They are built from the **VoAA** (Value of Avoided Activation): the first local FRR energy bid in each direction. Floor = max(VoAA↑, VoAA↓); cap = min(VoAA↑, VoAA↓). Their role is to stop a cross-border aFRR price from pushing BRPs to aggravate Belgium’s own SI.</Term> — matches ELIA’s published bound
 - **deadband** — |SI| ≤ 25 MW
 
 <Chart
-  type="line"
+  type="stacked"
   src={`${data}/setter_share_monthly_wide.csv`}
   x="time"
   series={[
@@ -119,39 +77,44 @@ For each quarter-hour outside the deadband, we compare MIP (if short) or MDP (if
   ]}
   unit="%"
   digits={0}
+  max={100}
   label="Price-setter share by month"
   height={340}
   caption="Share of quarter-hours whose MIP/MDP equals each component. aFRR and the floor/cap dominate; mFRR is rare but usually coincides with larger |SI|."
   source="ELIA Open Data (ods166, ods134)"
 />
 
-Over the full year: **aFRR ~41%**, **floor/cap ~38%**, **deadband ~17%**, **mFRR ~4%**. PICASSO only enters the story when aFRR (or a bound that rides on aFRR) is in play — which is most of the time, but not always.
+<Term label="PICASSO">PICASSO builds a common aFRR energy merit order. When Belgium is **coupled**, the local aFRR demand can be met partly abroad, and the published aFRR price reflects the **cross-border** clearing under ATC / LFC constraints. When Belgium is **decoupled** (or capacity is zero), the same demand must be covered with Belgian bids only.</Term> shapes the price directly only in quarter-hours where aFRR sets it. When the floor/cap, the deadband or mFRR sets the price, the cross-border merit order is not what decides it.
 
 ## A method to estimate coupled vs decoupled
 
-ELIA does not publish a simple “PICASSO coupled” flag per quarter-hour in these datasets. We use two open-data proxies that should move together.
+ELIA does not publish a simple “PICASSO coupled” flag per quarter-hour in these datasets. We use four open-data proxies that should move together.
 
 <Steps
   label="Coupling proxy"
   steps={[
     {
       title: "Volume gap",
-      text: "Compare aFRR demand (ods127) with energy activated on Belgian BSPs (ods132). demand − activation ≫ 0 means net import from the platform; ≪ 0 means net export; ≈ 0 means the need was met locally (or exchange was blocked).",
+      question: "Did Belgium cover its aFRR need with Belgian assets, or with the European platform?",
+      text: "Compare aFRR demand (ods127) with energy activated on Belgian BSPs (ods132). demand − activation ≫ 0 → net import from the platform; ≪ 0 → net export; ≈ 0 → the need was met locally (or exchange was blocked). This is the physical clue for coupled vs islanded.",
     },
     {
       title: "Belgium-alone price",
-      text: "Rebuild the Belgian aFRR energy bid ladder (ods156/157, available bids) and clear it against the same aFRR demand. That counterfactual alone price is what Belgium would have paid without cross-border aFRR.",
+      question: "What would the aFRR price have been if Belgium had cleared only on its own bids?",
+      text: "Rebuild the Belgian aFRR energy ladder (ods156/157, available bids) and clear it against the same demand. That counterfactual alone price is the what-if with no PICASSO help — not the real market outcome.",
     },
     {
       title: "Price gap",
-      text: "Compare the published aFRR price (ods166) with alone. A large gap means the common merit order (or its constraints) shaped the price; a tiny gap with a tiny volume gap looks islanded.",
+      question: "Did the published aFRR price look like that islanded counterfactual, or like something else?",
+      text: "Compare the published aFRR price (ods166) with alone. A large gap means cross-border clearing (or its constraints) mattered. A tiny price gap with a tiny volume gap looks islanded / decoupled-like. Volume and price should usually tell a consistent story.",
     },
     {
       title: "Restrict to aFRR setters",
-      text: "Only interpret the price gap when aFRR actually sets MIP/MDP. If mFRR or the floor/cap sets the price, PICASSO is not the binding story for that quarter-hour.",
+      question: "Is PICASSO even the thing setting the imbalance price this quarter-hour?",
+      text: "MIP/MDP can also be set by mFRR, or hit Elia’s floor/cap. Only lean on the price gap when aFRR actually equals MIP (if short) or MDP (if long). Otherwise PICASSO is not the binding story.",
     },
   ]}
-  caption="This is an estimate, not an official TSO state. Quality flags, IGCC, reserve sharing and discrete bid steps all add noise around zero."
+  caption="One-line summary: (1) Did energy cross the border? (2–3) Did the price look European or national-only? (4) Only trust that when aFRR is the price-setter. This remains an estimate, not an official TSO state."
 />
 
 **Decoupled-like** rule used below: aFRR demand &gt; 10 MW, $|$demand − BE activation$|$ ≤ 5 MW, and $|$published − alone$|$ ≤ 5 €/MWh. Under that rule, islanded-like quarter-hours are **well under 1%** of short periods with meaningful demand.
@@ -165,14 +128,14 @@ When SI is below −25 MW, mean upward aFRR **demand is ~105 MW** while mean ene
   src={`${data}/afrr_exchange_monthly.csv`}
   x="time"
   series={[
-    { key: "dem_up", label: "Up demand", color: "accent" },
-    { key: "act_up", label: "Up BE activation", color: "ink" },
+    { key: "dem_up", label: "aFRR demand (ods127)", color: "accent" },
+    { key: "act_up", label: "Energy activated on Belgian BSPs (ods132)", color: "ink" },
   ]}
   unit="MW"
   digits={0}
-  label="aFRR upward · demand vs Belgian activation"
+  label="aFRR upward · volume gap"
   height={320}
-  caption="Monthly averages. The gap is the volume that must be explained by PICASSO exchange (and measurement timing), not by Belgian BSPs alone."
+  caption="Monthly averages. demand − activation ≫ 0 means net import from the platform; ≈ 0 means the need was met locally (or exchange was blocked)."
   source="ELIA Open Data (ods127, ods132)"
 />
 
@@ -181,14 +144,14 @@ When SI is below −25 MW, mean upward aFRR **demand is ~105 MW** while mean ene
   src={`${data}/afrr_exchange_monthly.csv`}
   x="time"
   series={[
-    { key: "dem_down", label: "Down demand", color: "accent" },
-    { key: "act_down", label: "Down BE activation", color: "ink" },
+    { key: "dem_down", label: "aFRR demand (ods127)", color: "accent" },
+    { key: "act_down", label: "Energy activated on Belgian BSPs (ods132)", color: "ink" },
   ]}
   unit="MW"
   digits={0}
-  label="aFRR downward · demand vs Belgian activation"
+  label="aFRR downward · volume gap"
   height={320}
-  caption="Same pattern on the downward side: local activation covers only a fraction of the LFC demand."
+  caption="Same reading on the downward side: demand − activation ≫ 0 means net import from the platform."
   source="ELIA Open Data (ods127, ods132)"
 />
 
@@ -200,7 +163,7 @@ Clear the Belgian upward bids against the upward demand, and compare to the publ
 |---|---:|---:|---:|
 | Mean | ~178 €/MWh | ~285 €/MWh | **≈ −107 €/MWh** |
 
-In about **78%** of those quarter-hours the published price is more than €1 cheaper than the local ladder. The common merit order is acting as a **shock absorber**: Belgium leans on cheaper foreign bids instead of walking deep into its own stack.
+The common merit order is acting as a **shock absorber**: Belgium leans on cheaper foreign bids instead of walking deep into its own stack.
 
 <Chart
   type="line"
@@ -236,10 +199,6 @@ On the long side the sign flips in a useful way. Clearing Belgian downward bids 
   source="ELIA Open Data (ods166, ods157, ods127)"
 />
 
-<Callout label="Reading the gap">
-A negative published−alone gap on the upward side usually means **net import** of aFRR energy: foreign bids cleared below the Belgian marginal bid. When Belgium exports (local activation above local demand), the published price tends to sit **above** the alone counterfactual — you are paying for being on the expensive side of the common order.
-</Callout>
-
 ## What this means in practice
 
 1. **Forecasting imbalance** from the Belgian aFRR ladder alone will overstate price stress whenever PICASSO capacity is open — which, in this sample, is most stressed quarter-hours.
@@ -249,11 +208,6 @@ A negative published−alone gap on the upward side usually means **net import**
 
 ## Limitations
 
-- Demand and activation series are quarter-hour averages of a continuous process; small residual gaps near zero are expected.
+- Demand and activation series are quarter-hour averages of a continuous process.
 - The alone ladder uses **available** energy bids and a simple cumulative clear; it ignores ramping, activation dynamics and unshared constraints inside PICASSO.
 - Floor/cap, IGCC and reserve sharing can dominate a quarter-hour even when aFRR volumes are large.
-- Recent rows may still be `NotValidated` in ELIA’s feed.
-
-## Closing
-
-Belgian imbalance prices are no longer a national aFRR story with a European footnote. For this year of data, the footnote is the main text: **PICASSO usually supplies most of the aFRR energy Belgium asks for, and the published aFRR price is systematically milder than a Belgium-only clear of the same demand.** The volume-plus-ladder proxy is a practical way to say when that was true in a given quarter-hour — and when the islanded counterfactual briefly came back.

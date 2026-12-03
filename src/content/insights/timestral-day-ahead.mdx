@@ -12,9 +12,9 @@ sources:
   - name: "ENTSO-E Transparency Platform · day-ahead prices"
     url: "https://transparency.entsoe.eu/"
 takeaways:
-  - "Timestral-28M is a ~28M-parameter time-series model. It runs on CPU, returns a full set of quantiles, and needs no fine-tuning to produce a Belgian day-ahead price fan."
-  - "At the 11:00 Brussels gate the run uses thirty days of quarter-hourly history plus Elia/ENTSO-E day-ahead load, wind, solar and residual load, with settled actuals and system imbalance only up to the origin."
-  - "A backtest that reloads those series from today's database is useful for plumbing and shape checks, but it can read revised TSO publications that nobody had on the morning of the auction. Live MAE since 12 November is about 40 €/MWh; the same setup in backfill sits near 21 €/MWh."
+  - "Timestral-28M is small enough to run on CPU before the Belgian day-ahead gate: one shared profile recipe, resident weights, and two audit tables from call to quarter-hour."
+  - "The 11:00 run only feeds D+1 series already published by Elia/ENTSO-E: day-ahead load, wind and solar at the 11:00 vintage, plus residual load."
+  - "Backtests flatter when those TSO series are revised in place. On twelve months of backfill, Timestral nMAE is 17.4% vs 25.8% for a yesterday-price naive; live days beat the naive when the price level breaks and lose when it holds."
 ---
 
 import Chart from "../../components/Chart.astro";
@@ -29,22 +29,13 @@ export const data = "data/insights/timestral-day-ahead";
 
 Timestral is Mistral's time-series foundation model family. The checkpoint we run is **Timestral-28M**: small enough to keep in memory on a CPU box, large enough to emit a monotone quantile fan for a 96-step day-ahead horizon.
 
-In practice that means one call at the gate returns a median (`p50`) plus lower and upper bands (`p10`–`p90`, and denser quantiles underneath). There is no Belgium-specific fine-tuning in this setup. The model reads a context window of past prices and covariates, then decodes the next day.
-
-We run two day-ahead origins each morning for Belgium:
-
-- **08:00** CET, before the aFRR capacity commitment
-- **11:00** CET, before the day-ahead auction closes at noon
-
-The charts below use the 11:00 gate. The market clears every quarter-hour, so the forecast is also quarter-hourly.
+There is no Belgium-specific fine-tuning in this setup. The model reads a context window of past prices and covariates, then decodes the next day.
 
 ## What goes into a run
 
 The day-ahead profile is fixed in one place so the live worker and the backfill script cannot disagree about information availability. At the 11:00 gate, only series that were already published for D+1 may enter the horizon:
 
 <TimestralInputs />
-
-The 11:00 origin sits about thirteen hours before midnight. Rather than inventing values for that gap, the worker asks Timestral for gap plus horizon and keeps the last 96 steps. The context that ends at 11:00 stays strictly in the past.
 
 ## Why this is easy to use
 
@@ -53,14 +44,12 @@ Three design choices keep the forecast path short:
 <Steps
   label="From gate to rows"
   steps={[
-    { title: "One profile registry", text: "Horizons, covariates and vintages live in a single Profile. Adding a target means editing that registry; the runner, the API and the backfill script all read it." },
+    { title: "One profile registry", text: "A Profile is the recipe for one forecast: what to predict, how many quarter-hours ahead, which inputs may enter the horizon, and which stay in the past. Live runs, the API and the backfill script all read the same recipe, so a day-ahead gate and a historical replay cannot silently disagree on the rules." },
     { title: "CPU-sized weights", text: "Timestral-28M stays resident. Cold start is the expensive part; every later call is a short decode." },
     { title: "Two audit tables", text: "timestral_forecast_run stores what entered the call. timestral_forecast_qh stores every quantile per quarter-hour. Months later you can still answer what the forecast was built from." },
   ]}
   caption="Zero-shot on Belgian day-ahead prices: no fine-tuning loop, no GPU queue, no separate feature store beyond the market database."
 />
-
-That is the appeal for a trading or research desk: a reproducible gate forecast that writes into the same database as the rest of the market data, with a clear record of inputs.
 
 ## One day against outturn
 
@@ -86,36 +75,32 @@ Delivery on **29 November 2026**, forecast at the 11:00 gate on 28 November. The
 
 ## Backtesting helps, until the TSO revises the inputs
 
-A rolling-origin backtest is the right first check. It tells you whether the plumbing respects the gate, whether the shape of the day looks sane, and how the model compares with a seasonal naive or a commercial benchmark on the same origins.
-
-The trap is what the database holds when you replay.
+A backtest on this setup tends to look too good. Not because Timestral cheats on the horizon length, but because the replay usually reads a cleaner version of the inputs than anyone had at the 11:00 gate.
 
 Elia and ENTSO-E publish day-ahead load, wind and solar forecasts for tomorrow, then revise those series afterwards. Measured load, wind, solar and imbalance in the context window go through the same cycle: a first cut near real time, then later validation. Most market databases keep **one value per column** and overwrite it on refresh.
 
-A backfill that reads "whatever is in the table today" therefore sees a version of tomorrow's weather and a cleaned recent history that the 11:00 trader did not have. The replay still uses the right *column names*. It no longer uses the right *vintage*. That is one reason a backtest flatters.
+The fair bar for a live gate forecast is a naive that repeats yesterday's day-ahead price for the same quarter-hour. Error is shown as **nMAE**: MAE divided by that day's average price, so a 200 €/MWh day and a 100 €/MWh day sit on the same scale.
 
-<Callout label="What the numbers say">
-On the same 11:00 day-ahead setup, backfilled origins average about **21 €/MWh** MAE. Live runs since 12 November average about **40 €/MWh**. Coverage of the p10–p90 band also drops once you score only the forecasts that were issued at the gate. The gap is not proof of one bug; it is a warning that replay accuracy is a ceiling, not a promise.
+<Callout label="Backfill vs live">
+Over twelve months of backfill, Timestral nMAE is **17.4%** against **25.8%** for the naive (about a **33%** relative cut). That gap is the optimistic ceiling. The live series below is what the 11:00 worker actually issued.
 </Callout>
 
 <Chart
   type="line"
   src={`${data}/live_mae_daily.csv`}
   x="day"
-  series={[{ key: "mae", label: "Live MAE", color: "accent" }]}
-  unit="€/MWh"
+  series={[
+    { key: "timestral", label: "Timestral", color: "accent" },
+    { key: "naive", label: "Naive (yesterday)", color: "ink" },
+  ]}
+  unit="%"
+  digits={1}
   zero={false}
-  height={300}
-  label="Live 11:00 gate · daily MAE"
-  caption="Mean absolute error of the live Timestral-28M day-ahead run against settled Belgian prices, one point per delivery day since the worker went live."
+  height={320}
+  label="Live 11:00 gate · daily nMAE"
+  caption="Daily MAE as a share of the day's average price, live 11:00 day-ahead runs vs a naive forecast that repeats yesterday's prices. Timestral wins on days when the price level breaks (16, 19, 23, 28 November) and loses when prices hold steady (24–27 November)."
   source="timestral_forecast_qh joined to ENTSO-E day-ahead prices"
 />
-
-So the honest workflow is:
-
-1. Use the backtest to debug covariates, horizons and information rules.
-2. Treat backfilled MAE as an upper bound on how good the setup can look.
-3. Quote live gate performance once the worker has a couple of weeks of its own runs.
 
 ## Limits
 
@@ -135,5 +120,3 @@ So the honest workflow is:
 - Add an economic metric (battery or hedge P&L on the forecast) beside MAE.
 </div>
 </Columns>
-
-The model is easy to stand up and easy to call before the gate. The hard part is keeping the evaluation as honest as the 11:00 clock.

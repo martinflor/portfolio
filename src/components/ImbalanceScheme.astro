@@ -1,0 +1,466 @@
+---
+/**
+ * Seamless SI × imbalance-price scheme.
+ * Hover a zone to reveal a floating card (short / deadband / long).
+ * X-axis (SI) crosses at imbalance price = 0.
+ */
+interface Zone {
+  id: string;
+  title: string;
+  eyebrow: string;
+  formula: string;
+  body: string;
+  components: { name: string; note: string }[];
+}
+
+const zones: Zone[] = [
+  {
+    id: "short",
+    title: "System short",
+    eyebrow: "SI ≪ 0 · upward regulation",
+    formula: "MIP + α",
+    body: "Generation sits below demand. ELIA needs <strong>upward</strong> regulation. Short BRPs pay; long BRPs are paid. MIP is the marginal incremental price across the activated upward stack.",
+    components: [
+      { name: "aFRR up", note: "PICASSO when coupled" },
+      { name: "mFRR up", note: "MARI when available" },
+      { name: "Inter-TSO", note: "import / reserve sharing" },
+      { name: "Floor", note: "can bind MIP" },
+    ],
+  },
+  {
+    id: "deadband",
+    title: "Deadband",
+    eyebrow: "|SI| ≤ 25 MW · soft signal",
+    formula: "mild price",
+    body: "Tiny residuals stay inside the T&amp;C BRP deadband so the market does not flip between punitive short and long prices. Outside it, MIP/MDP are ELIA’s published marginals — not “the PICASSO price” alone. α still rises with |SI|; since MARI/PICASSO, α′ = 0.",
+    components: [
+      { name: "aFRR", note: "automatic · PICASSO" },
+      { name: "mFRR", note: "manual · MARI" },
+      { name: "IGCC", note: "nets opposing ACE" },
+      { name: "Floor / cap", note: "tariff bounds" },
+    ],
+  },
+  {
+    id: "long",
+    title: "System long",
+    eyebrow: "SI ≫ 0 · downward regulation",
+    formula: "MDP − α",
+    body: "Too much energy in the LFC block. ELIA needs <strong>downward</strong> regulation. Long BRPs receive a lower (sometimes negative) price; short BRPs benefit. MDP is the marginal decremental price across the activated downward stack.",
+    components: [
+      { name: "aFRR down", note: "PICASSO when coupled" },
+      { name: "mFRR down", note: "MARI when available" },
+      { name: "Inter-TSO", note: "export / reserve sharing" },
+      { name: "Cap", note: "can bind MDP" },
+    ],
+  },
+];
+---
+
+<figure class="scheme" data-imbalance-scheme>
+  <div class="headers" aria-hidden="true">
+    <span class="header header--short">Short: ELIA needs UP</span>
+    <span class="header header--dead">Deadband</span>
+    <span class="header header--long">Long: ELIA needs DOWN</span>
+  </div>
+
+  <svg viewBox="0 0 720 300" role="img" aria-labelledby="is-title is-desc">
+    <title id="is-title">System imbalance versus imbalance price</title>
+    <desc id="is-desc">
+      Schematic of Belgian imbalance price along system imbalance. The horizontal axis is system imbalance and crosses at imbalance price zero. Hover a zone for the explanation.
+    </desc>
+
+    <defs>
+      <linearGradient id="is-short" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.14"></stop>
+        <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.02"></stop>
+      </linearGradient>
+      <linearGradient id="is-long" x1="1" y1="0" x2="0" y2="0">
+        <stop offset="0%" stop-color="var(--chart-5)" stop-opacity="0.14"></stop>
+        <stop offset="100%" stop-color="var(--chart-5)" stop-opacity="0.02"></stop>
+      </linearGradient>
+      <marker id="is-arrow-x" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M0 1.5 L8 5 L0 8.5 z" fill="var(--chart-axis)"></path>
+      </marker>
+      <marker id="is-arrow-y" viewBox="0 0 10 10" refX="5" refY="1" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M1.5 10 L5 2 L8.5 10 z" fill="var(--chart-axis)"></path>
+      </marker>
+    </defs>
+
+    <!--
+      Plot: x 78–680, y 28–248
+      Price = 0 sits at y = 148 (mid plot), where the SI (x) axis runs.
+    -->
+    <line class="grid" x1="78" y1="68" x2="680" y2="68"></line>
+    <line class="grid" x1="78" y1="208" x2="680" y2="208"></line>
+
+    <!-- Soft zone washes -->
+    <rect class="wash wash--short" data-wash="short" x="78" y="28" width="258" height="220"></rect>
+    <rect class="wash wash--dead" data-wash="deadband" x="336" y="28" width="80" height="220"></rect>
+    <rect class="wash wash--long" data-wash="long" x="416" y="28" width="264" height="220"></rect>
+
+    <!-- Deadband guides -->
+    <line class="guide" x1="336" y1="28" x2="336" y2="248"></line>
+    <line class="guide" x1="416" y1="28" x2="416" y2="248"></line>
+    <text class="guide-label" x="376" y="22" text-anchor="middle">±25 MW</text>
+
+    <!-- Y-axis (imbalance price) -->
+    <line class="axis" x1="78" y1="248" x2="78" y2="20" marker-end="url(#is-arrow-y)"></line>
+    <text class="axis-title" x="18" y="138" text-anchor="middle" transform="rotate(-90 18 138)">Imbalance price (€/MWh)</text>
+    <text class="tick" x="70" y="72" text-anchor="end">+</text>
+    <text class="tick" x="70" y="212" text-anchor="end">−</text>
+
+    <!-- X-axis = SI, drawn at imbalance price 0 (not at the bottom) -->
+    <line class="axis axis--zero" x1="78" y1="148" x2="692" y2="148" marker-end="url(#is-arrow-x)"></line>
+    <text class="tick tick--on-axis" x="100" y="142" text-anchor="start">short</text>
+    <text class="tick tick--on-axis" x="376" y="142" text-anchor="middle">SI = 0</text>
+    <text class="tick tick--on-axis" x="668" y="142" text-anchor="end">long</text>
+    <text class="axis-title" x="386" y="278" text-anchor="middle">System imbalance (MW)</text>
+
+    <!-- Price curve: high when short → near 0 in deadband → negative when long -->
+    <path
+      class="curve"
+      d="M92 48 C170 42, 250 78, 336 140 S416 168, 500 188 S640 220, 668 228"
+      fill="none"
+    ></path>
+
+    <!-- Invisible hit targets -->
+    <rect class="hit" data-zone="short" x="78" y="28" width="258" height="220"></rect>
+    <rect class="hit" data-zone="deadband" x="336" y="28" width="80" height="220"></rect>
+    <rect class="hit" data-zone="long" x="416" y="28" width="264" height="220"></rect>
+  </svg>
+
+  <div class="panel" aria-live="polite">
+    <p class="panel-hint" data-panel-hint>Hover <strong>short</strong>, <strong>deadband</strong> or <strong>long</strong>.</p>
+    {
+      zones.map((z) => (
+        <aside class="card" data-card={z.id} hidden>
+          <p class="card-eyebrow">{z.eyebrow}</p>
+          <div class="card-head">
+            <h3 class="card-title">{z.title}</h3>
+            <p class="card-formula">{z.formula}</p>
+          </div>
+          <p class="card-body" set:html={z.body} />
+          <ul class="card-components">
+            {z.components.map((c) => (
+              <li>
+                <span class="comp-name">{c.name}</span>
+                <span class="comp-note">{c.note}</span>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      ))
+    }
+  </div>
+
+  <figcaption>Source: ELIA T&amp;C BRP · imbalance tariffs 2024–2027.</figcaption>
+</figure>
+
+<style>
+  .scheme {
+    position: relative;
+    margin: 1.4em 0 2em;
+  }
+
+  .headers {
+    display: grid;
+    grid-template-columns: 1.15fr 0.55fr 1.15fr;
+    gap: 8px;
+    margin-bottom: 6px;
+    padding: 0 4px 0 78px;
+    box-sizing: border-box;
+  }
+
+  .header {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+  }
+
+  .header--short {
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+
+  .header--long {
+    color: var(--chart-5);
+    font-weight: 600;
+    text-align: right;
+  }
+
+  .header--dead {
+    text-align: center;
+  }
+
+  .scheme svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .axis {
+    stroke: var(--chart-axis);
+    stroke-width: 1.25;
+  }
+
+  .axis--zero {
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    opacity: 0.55;
+  }
+
+  .tick--on-axis {
+    fill: var(--muted);
+    font-size: 10.5px;
+  }
+
+  .grid {
+    stroke: var(--chart-grid);
+    stroke-width: 1;
+  }
+
+  .axis-title,
+  .tick,
+  .guide-label {
+    fill: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+
+  .axis-title {
+    font-size: 12px;
+  }
+
+  .guide {
+    stroke: var(--chart-axis);
+    stroke-dasharray: 3 4;
+    stroke-width: 1;
+    opacity: 0.5;
+  }
+
+  .wash {
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+  }
+
+  .wash--short {
+    fill: url(#is-short);
+  }
+
+  .wash--dead {
+    fill: var(--surface-2);
+    opacity: 0.4;
+  }
+
+  .wash--long {
+    fill: url(#is-long);
+  }
+
+  .scheme[data-active="short"] .wash:not([data-wash="short"]),
+  .scheme[data-active="deadband"] .wash:not([data-wash="deadband"]),
+  .scheme[data-active="long"] .wash:not([data-wash="long"]) {
+    opacity: 0.18;
+  }
+
+  .scheme[data-active="short"] .wash--short,
+  .scheme[data-active="deadband"] .wash--dead,
+  .scheme[data-active="long"] .wash--long {
+    opacity: 1;
+  }
+
+  .scheme[data-active="short"] .header--short,
+  .scheme[data-active="deadband"] .header--dead,
+  .scheme[data-active="long"] .header--long {
+    color: var(--ink);
+  }
+
+  .curve {
+    stroke: var(--ink);
+    stroke-width: 2;
+    stroke-linecap: round;
+    fill: none;
+    opacity: 0.72;
+    pointer-events: none;
+  }
+
+  .hit {
+    fill: transparent;
+    cursor: pointer;
+  }
+
+  .panel {
+    margin-top: 4px;
+    min-height: 3.2em;
+  }
+
+  .panel-hint {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .scheme[data-active] .panel-hint {
+    display: none;
+  }
+
+  .card {
+    margin: 0;
+    padding: 14px 0 2px;
+    border: none;
+    border-top: 1px solid var(--line);
+    background: transparent;
+    box-shadow: none;
+    color: var(--ink);
+  }
+
+  .card[hidden] {
+    display: none;
+  }
+
+  .card-eyebrow {
+    margin: 12px 0 0;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent-text);
+  }
+
+  .card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-top: 4px;
+  }
+
+  .card-title {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  .card-formula {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--accent-text);
+  }
+
+  .card-body {
+    margin: 10px 0 0;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--ink);
+  }
+
+  .card-components {
+    list-style: none;
+    margin: 14px 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 18px;
+  }
+
+  .card-components li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface-2);
+    font-size: 13px;
+  }
+
+  .comp-name {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .comp-note {
+    color: var(--muted);
+  }
+
+  figcaption {
+    margin-top: 10px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  @media (max-width: 640px) {
+    .headers {
+      padding-left: 0;
+      grid-template-columns: 1fr;
+      gap: 2px;
+    }
+
+    .header--long,
+    .header--dead {
+      text-align: left;
+    }
+
+    .card-components {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  function bind(root) {
+    let hideTimer = null;
+    const cards = [...root.querySelectorAll("[data-card]")];
+
+    const hint = root.querySelector("[data-panel-hint]");
+
+    const show = (id) => {
+      clearTimeout(hideTimer);
+      root.setAttribute("data-active", id);
+      if (hint) hint.hidden = true;
+      cards.forEach((card) => {
+        card.hidden = card.dataset.card !== id;
+      });
+    };
+
+    const scheduleHide = () => {
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => {
+        root.removeAttribute("data-active");
+        if (hint) hint.hidden = false;
+        cards.forEach((card) => {
+          card.hidden = true;
+        });
+      }, 140);
+    };
+
+    root.querySelectorAll("[data-zone]").forEach((hit) => {
+      const id = hit.dataset.zone;
+      hit.addEventListener("pointerenter", () => show(id));
+      hit.addEventListener("pointerleave", scheduleHide);
+      hit.addEventListener("focus", () => show(id));
+      hit.addEventListener("blur", scheduleHide);
+      hit.setAttribute("tabindex", "0");
+      hit.setAttribute("role", "button");
+      hit.setAttribute("aria-label", `Show ${id} explanation`);
+    });
+
+    cards.forEach((card) => {
+      card.addEventListener("pointerenter", () => {
+        clearTimeout(hideTimer);
+        show(card.dataset.card);
+      });
+      card.addEventListener("pointerleave", scheduleHide);
+    });
+  }
+
+  document.querySelectorAll("[data-imbalance-scheme]").forEach(bind);
+</script>

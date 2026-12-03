@@ -1,6 +1,6 @@
 ---
 interface Props {
-  steps: { title: string; text: string }[];
+  steps: { title: string; question?: string; text: string }[];
   label?: string;
   caption?: string;
 }
@@ -16,7 +16,10 @@ const { steps, label, caption } = Astro.props;
         steps.map((s, i) => (
           <li>
             <span class="num">{String(i + 1).padStart(2, "0")}</span>
-            <strong>{s.title}</strong>
+            <div class="head">
+              <strong>{s.title}</strong>
+              {s.question && <p class="question">{s.question}</p>}
+            </div>
             <span class="text">{s.text}</span>
           </li>
         ))
@@ -56,9 +59,9 @@ const { steps, label, caption } = Astro.props;
   .steps li {
     position: relative;
     display: grid;
-    grid-template-columns: 36px minmax(0, 190px) minmax(0, 1fr);
+    grid-template-columns: 36px minmax(0, 200px) minmax(0, 1fr);
     gap: 4px 16px;
-    align-items: baseline;
+    align-items: start;
     margin: 0;
     padding: 14px 0;
   }
@@ -71,12 +74,26 @@ const { steps, label, caption } = Astro.props;
     font-family: var(--font-mono);
     font-size: 11px;
     color: var(--accent-text);
+    padding-top: 2px;
+  }
+
+  .head {
+    display: grid;
+    gap: 4px;
   }
 
   strong {
     font-size: 15px;
     font-weight: 600;
     line-height: 1.35;
+    color: var(--ink);
+  }
+
+  .question {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.4;
+    font-style: italic;
     color: var(--ink);
   }
 
