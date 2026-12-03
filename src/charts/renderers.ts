@@ -207,6 +207,84 @@ const bars: Renderer = async (config, slots) => {
   mount(slots, plot);
 };
 
+/* ---------- Stacked bars (one bar per row of a wide CSV, one segment per series) ---------- */
+
+const stacked: Renderer = async (config, slots) => {
+  const rows = await loadData<Row[]>(config.src);
+  const x: string = config.x;
+  const series: Series[] = config.series;
+  const unit: string = config.unit ?? "";
+  const digits: number = config.digits ?? 1;
+  const colors = series.map((s, i) => color(s.color, i));
+  const labels = series.map((s) => s.label ?? s.key);
+  const narrow = slots.width < 560;
+
+  const valid = rows.filter((r) => r[x] != null);
+  const keyOf = (d: Row) => (d[x] instanceof Date ? (d[x] as Date).toISOString() : String(d[x]));
+  const tickOf = new Map<string, string>();
+  valid.forEach((r, i) => {
+    const v = r[x];
+    if (!(v instanceof Date)) return tickOf.set(keyOf(r), String(v));
+    const month = MONTHS[v.getUTCMonth()];
+    const year = `’${String(v.getUTCFullYear()).slice(2)}`;
+    const withYear = i === 0 || v.getUTCMonth() === 0;
+    tickOf.set(keyOf(r), narrow ? (withYear ? `${month[0]} ${year}` : month[0]) : withYear ? `${month} ${year}` : month);
+  });
+
+  const long = valid.flatMap((r) =>
+    series.map((s, i) => ({ x: keyOf(r), date: r[x], series: labels[i], value: (r[s.key] as number) ?? 0 })),
+  );
+
+  renderLegend(
+    slots.legend,
+    labels.map((label, i) => ({ label, color: colors[i] })),
+  );
+
+  const plot = Plot.plot({
+    width: slots.width,
+    height: slots.height,
+    marginLeft: 44,
+    marginRight: 4,
+    marginTop: 26,
+    marginBottom: 30,
+    style: baseStyle,
+    x: {
+      label: null,
+      domain: valid.map(keyOf),
+      padding: narrow ? 0.2 : 0.3,
+      tickSize: 0,
+      tickPadding: 10,
+      tickFormat: (k: string) => tickOf.get(k) ?? k,
+    },
+    y: {
+      label: unit || null,
+      labelArrow: "none",
+      labelAnchor: "top",
+      grid: true,
+      nice: true,
+      domain: config.max ? [0, config.max] : undefined,
+      tickSize: 0,
+      tickPadding: 8,
+      ticks: Math.round(slots.height / 60),
+    },
+    color: { domain: labels, range: colors },
+    marks: [
+      Plot.barY(long, {
+        x: "x",
+        y: "value",
+        fill: "series",
+        order: labels,
+        insetTop: 0.5,
+        insetBottom: 0.5,
+        title: (d: any) => `${fmtX(d.date)} · ${d.series}\n${formatNumber(d.value, digits)} ${unit}`,
+        tip: tipStyle,
+      }),
+      Plot.ruleY([0], { stroke: "var(--chart-axis)" }),
+    ],
+  });
+  mount(slots, plot);
+};
+
 /* ---------- Merit order (pay-as-bid offer stack with an optional extra bid) ---------- */
 
 interface MeritData {
@@ -385,4 +463,4 @@ const merit: Renderer = async (config, slots) => {
   }
 };
 
-export const renderers: Record<string, Renderer> = { line, bars, merit };
+export const renderers: Record<string, Renderer> = { line, bars, stacked, merit };
