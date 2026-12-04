@@ -1,0 +1,176 @@
+---
+title: "Timestral for Belgian imbalance, every quarter-hour"
+description: "Two live Timestral runs fire five minutes before each quarter-hour: one for the imbalance price, one for the system imbalance. Three weeks of live scores show where it helps and where Elia's own forecast is still ahead."
+date: 2026-12-03
+category: Balancing
+tags: [Belgium, Imbalance, Forecasting, Timestral]
+sources:
+  - name: "Mistral AI · Timestral-28M"
+    url: "https://huggingface.co/mistralai/Timestral-28M"
+  - name: "Elia Open Data · imbalance prices, system imbalance, next-quarter-hour SI forecast"
+    url: "https://opendata.elia.be/"
+takeaways:
+  - "Imbalance price: live MAE of 30.5 €/MWh over 22 days (about 14% of the average price), against 35.6 €/MWh for repeating the last settled price. Timestral wins on 21 of 22 days."
+  - "System imbalance: live MAE of 85.5 MW, against 73.5 MW for Elia's own next-quarter-hour forecast. Timestral loses to Elia on all 22 days, even though that forecast is one of its inputs."
+  - "Uncertainty bands are too narrow: the 80% band covers 75% of price outturns and only 54% of system-imbalance outturns."
+---
+
+import Chart from "../../components/Chart.astro";
+import Callout from "../../components/Callout.astro";
+import Columns from "../../components/Columns.astro";
+
+export const data = "data/insights/timestral-imbalance";
+
+## Two forecasts per quarter-hour
+
+The [day-ahead post](../timestral-day-ahead/) runs Timestral-28M once a day for 96 steps. Here the same model runs **every quarter-hour**, five minutes before the quarter-hour starts, and predicts only that one step. Each run takes about a second on CPU.
+
+There are two runs per quarter-hour, one per target:
+
+- the **imbalance price**, in €/MWh;
+- the **system imbalance** (SI), in MW.
+
+Both read 14 days of history. They share the same known inputs; what differs is the series being continued and which related series the model sees only over the past.
+
+## What goes into a run
+
+### Known over the past and over the forecast quarter-hour
+
+These already exist five minutes before the quarter-hour starts, so the model sees them in the history and for the step it predicts.
+
+| Input | What it is |
+|---|---|
+| Latest load forecast | Elia's most recent load forecast, MW |
+| Latest wind forecast | Elia's most recent wind forecast, summed over the Belgian fleet, MW |
+| Latest solar forecast | Elia's most recent solar forecast for Belgium, MW |
+| Elia's next-quarter-hour SI forecast | Elia's own forecast of the system imbalance for that quarter-hour, MW, using only predictions issued at or before the run |
+| Quarter-hour of the day | 0 to 95, from the clock |
+| Day of the week | Monday to Sunday, from the clock |
+
+### Known over the past only
+
+| | Imbalance price run | System imbalance run |
+|---|---|---|
+| Series continued | Imbalance price, €/MWh | System imbalance, MW |
+| Past-only inputs | Realised system imbalance · Elia's alpha · day-ahead price · realised load · realised residual load (load minus wind minus solar) | Imbalance price · Elia's alpha · realised load · realised wind · realised solar |
+
+For system imbalance, the model predicts a quantity Elia has already forecast. That forecast is an input, not the output, so the fair question is whether Timestral adds anything on top of it.
+
+## How we score it
+
+Only **live** runs count. Historical replays read load, wind, solar and imbalance prices after Elia has revised them, which flatters the score (the day-ahead post covers why). The window is 22 full days, 11 November to 2 December 2026, 2,111 quarter-hours.
+
+Each target gets the comparison it deserves:
+
+- **Imbalance price**: a persistence naive that repeats the price of two quarter-hours earlier, the last full quarter-hour when the run fires.
+- **System imbalance**: the same persistence naive, and Elia's next-quarter-hour forecast as it stood at the moment of the run.
+
+<Callout label="Live scores · 11 Nov to 2 Dec 2026">
+**Imbalance price**: Timestral **30.5 €/MWh** MAE, persistence 35.6 €/MWh. Average price over the window: 224 €/MWh.
+
+**System imbalance**: Timestral **85.5 MW** MAE, Elia 73.5 MW, persistence 97.6 MW. Average absolute SI: 116 MW.
+</Callout>
+
+## Imbalance price: ahead of the naive
+
+<Chart
+  type="line"
+  src={`${data}/price_mae_daily.csv`}
+  x="day"
+  series={[
+    { key: "timestral", label: "Timestral", color: "accent" },
+    { key: "persistence", label: "Persistence (t−2)", color: "ink" },
+  ]}
+  unit="€/MWh"
+  digits={1}
+  zero={false}
+  height={320}
+  label="Imbalance price · daily MAE · live runs"
+  caption="Daily MAE of the live quarter-hour run against the settled imbalance price, next to a naive that repeats the price of two quarter-hours earlier. Timestral is lower on 21 of 22 days; the gap is widest on volatile days such as 17 and 26 November."
+  source="Timestral live runs; Elia imbalance prices (elia_imbalance_qh)"
+/>
+
+The gain is about 14% on average, and it is largest when prices jump. On calm days both sit near 15 to 25 €/MWh. Over all live runs since 10 November, the irex database also stores a Montel quarter-hour forecast on the same points: its MAE is 47.8 €/MWh against 33.3 €/MWh for Timestral.
+
+One day in detail, **2 December 2026**. The model tracks the evening plateau around 300 to 350 €/MWh, but the midday swings between 110 and 300 €/MWh fall outside its band.
+
+<Chart
+  type="line"
+  src={`${data}/price_2026-12-02.csv`}
+  x="ts"
+  series={[
+    { key: "p50", label: "Forecast (p50)", color: "blue" },
+    { key: "outturn", label: "Outturn", color: "accent" },
+  ]}
+  band={{ lower: "p10", upper: "p90", label: "80% band" }}
+  curve="step"
+  zero={false}
+  unit="€/MWh"
+  height={380}
+  label="Imbalance price · 2 Dec 2026 · live runs"
+  caption="Each point is a separate run issued five minutes before that quarter-hour. MAE that day: 32.3 €/MWh for Timestral, 40.3 €/MWh for persistence. Day picked as the most recent fully settled day, not by score."
+  source="Timestral live runs; Elia imbalance prices"
+/>
+
+## System imbalance: Elia is still ahead
+
+<Chart
+  type="line"
+  src={`${data}/si_mae_daily.csv`}
+  x="day"
+  series={[
+    { key: "timestral", label: "Timestral", color: "accent" },
+    { key: "elia", label: "Elia next-QH forecast", color: "blue" },
+    { key: "persistence", label: "Persistence (t−2)", color: "ink" },
+  ]}
+  unit="MW"
+  digits={1}
+  zero={false}
+  height={320}
+  label="System imbalance · daily MAE · live runs"
+  caption="Timestral beats persistence every day but stays above Elia's own forecast every day, by about 12 MW on average."
+  source="Timestral live runs; Elia system imbalance and SI forecast (elia_system_imbalance_forecast)"
+/>
+
+Timestral sees Elia's forecast for the target quarter-hour and still does worse than that forecast alone. The likely reason: the model treats it as one covariate among several and pulls the answer back towards the recent history of SI, which dilutes the stronger signal. The 2 December detail shows it: Elia's line follows the outturn more closely, and Timestral adds large misses of its own: at 07:45 it called -171 MW for an outturn of +207 MW, and at 17:30 +124 MW for -13 MW.
+
+<Chart
+  type="line"
+  src={`${data}/si_2026-12-02.csv`}
+  x="ts"
+  series={[
+    { key: "p50", label: "Timestral (p50)", color: "accent" },
+    { key: "elia", label: "Elia next-QH", color: "blue" },
+    { key: "outturn", label: "Outturn", color: "ink" },
+  ]}
+  band={{ lower: "p10", upper: "p90", label: "80% band" }}
+  curve="step"
+  unit="MW"
+  height={380}
+  label="System imbalance · 2 Dec 2026 · live runs"
+  caption="MAE that day: 57.2 MW for Timestral, 50.1 MW for Elia's forecast at the time of the run. The 80% band covers 57% of outturns."
+  source="Timestral live runs; Elia Open Data"
+/>
+
+## Calibration
+
+The bands are too tight on both targets. Over all live runs, the 80% band holds **75%** of imbalance-price outturns, close to target, and **54%** of system-imbalance outturns. On SI, the band should be read as a 50% band, not an 80% one.
+
+## Limits
+
+<Columns>
+<div>
+### What this post does not claim
+
+- That three weeks of November cover winter peaks, summer solar or a scarcity event.
+- That a lower MAE means more money: a battery or BRP position cares about sign and tails more than the average error.
+- That the persistence naive is the best simple benchmark for the price; a naive built on Elia's real-time price estimate would be harder to beat.
+</div>
+<div>
+### What to do next
+
+- For SI, forecast the error of Elia's forecast instead of SI itself, so Elia stays the starting point.
+- Widen the SI band, or recalibrate the quantiles on live residuals.
+- Add a sign-hit rate and an economic score next to MAE.
+</div>
+</Columns>
