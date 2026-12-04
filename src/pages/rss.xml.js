@@ -5,7 +5,7 @@ import { SITE, url } from "../lib/site";
 export async function GET(context) {
   const posts = await getInsights();
   return rss({
-    title: `${SITE.name} — Insights`,
+    title: `${SITE.name} — NRGY DIARY`,
     description: SITE.description,
     site: new URL(url("/"), context.site),
     items: posts.map((post) => ({
@@ -13,7 +13,7 @@ export async function GET(context) {
       description: post.data.description,
       pubDate: post.data.date,
       categories: [post.data.category, ...post.data.tags],
-      link: url(`/insights/${post.id}/`),
+      link: url(`/nrgy-diary/${post.id}/`),
     })),
   });
 }

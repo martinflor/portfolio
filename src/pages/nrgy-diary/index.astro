@@ -7,7 +7,7 @@ const posts = await getInsights();
 const categories = [...new Set(posts.map((p) => p.data.category))].sort();
 ---
 
-<Base title="Insights" description="Data-first notes on energy markets: balancing, flexibility and power prices.">
+<Base title="NRGY DIARY" description="Data-first notes on energy markets: balancing, flexibility and power prices.">
   <div class="container">
     <header class="page-head">
       <h1>Notes on energy markets and data.</h1>
@@ -39,7 +39,7 @@ const categories = [...new Set(posts.map((p) => p.data.category))].sort();
         {
           posts.map((post) => (
             <li data-category={post.data.category} style={`view-transition-name: row-${post.id}`}>
-              <a href={url(`/insights/${post.id}/`)}>
+              <a href={url(`/nrgy-diary/${post.id}/`)}>
                 <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
                 <div class="item-body">
                   <h3 style={`view-transition-name: title-${post.id}; view-transition-class: title`}>{post.data.title}</h3>
