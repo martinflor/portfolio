@@ -1,6 +1,6 @@
 import * as Plot from "@observablehq/plot";
-import { mean, rollups, utcDay, utcHour, utcMonday, utcMonth } from "d3";
-import { loadData, type Row } from "./data";
+import { mean, rollups, utcDay, utcFormat, utcHour, utcMonday, utcMonth } from "d3";
+import { loadData, parseValue, type Row } from "./data";
 import {
   MONTHS,
   baseStyle,
@@ -463,4 +463,79 @@ const merit: Renderer = async (config, slots) => {
   }
 };
 
-export const renderers: Record<string, Renderer> = { line, bars, stacked, merit };
+/* ---------- One hour of 4-second prices, with the quarter-hour view on top ----------
+ * JSON: { bid, cycles: [{ time, cbmp }], qhs: [{ start, end, qh_mean, in_money_share, shortcut, model }] }.
+ * Gaps in the thin line are cycles without a price. Each quarter-hour is labelled with what the
+ * quarter-hour shortcut and the 4-second model make of the example bid. */
+
+interface CycleData {
+  bid: number;
+  cycles: { time: string; cbmp: number | null }[];
+  qhs: { start: string; end: string; qh_mean: number; in_money_share: number; shortcut: number; model: number }[];
+}
+
+const cycles: Renderer = async (config, slots) => {
+  const raw = await loadData<CycleData>(config.src);
+  const unit: string = config.unit ?? "€/MWh";
+  const narrow = slots.width < 560;
+  const points = raw.cycles.map((c) => ({ time: parseValue(c.time) as Date, cbmp: c.cbmp }));
+  const qhs = raw.qhs.map((q) => ({ ...q, t0: parseValue(q.start) as Date, t1: parseValue(q.end) as Date }));
+  const pct = (v: number) => `${Math.round(v * 100)}%`;
+  const label = (q: (typeof qhs)[number]) =>
+    narrow
+      ? `Mean ${Math.round(q.qh_mean)}
+QH ${pct(q.shortcut)}
+4 s ${pct(q.model)}`
+      : `Quarter-hour mean ${Math.round(q.qh_mean)}
+QH shortcut: ${pct(q.shortcut)}
+4 s model: ${pct(q.model)}`;
+
+  renderLegend(slots.legend, [
+    { label: "4-second CBMP", color: color("accent", 0) },
+    { label: "Quarter-hour mean", color: color("ink", 0) },
+    { label: `Example bid: ${raw.bid} ${unit}`, color: color("grey", 0) },
+  ]);
+
+  const values = points.map((p) => p.cbmp).filter((v): v is number => v != null);
+  const top = Math.max(...values, raw.bid) * 1.05;
+  const tip = (d: { time: Date; cbmp: number | null }) =>
+    `${utcFormatTime(d.time)}
+${d.cbmp == null ? "No price" : `${formatNumber(d.cbmp, 1)} ${unit}`}`;
+
+  const plot = Plot.plot({
+    width: slots.width,
+    height: slots.height,
+    marginLeft: 44,
+    marginRight: 12,
+    marginTop: narrow ? 54 : 58,
+    marginBottom: 30,
+    style: baseStyle,
+    x: { type: "utc", label: null, tickSize: 0, tickPadding: 10, ticks: qhs.map((q) => q.t0).concat([qhs[qhs.length - 1].t1]), tickFormat: utcFormatTime },
+    y: { label: unit, labelArrow: "none", labelAnchor: "top", grid: true, domain: [0, top], nice: true, tickSize: 0, tickPadding: 8, ticks: Math.round(slots.height / 60) },
+    marks: [
+      Plot.ruleY([0], { stroke: "var(--chart-axis)" }),
+      Plot.ruleX(qhs.slice(1), { x: "t0", stroke: "var(--line-strong)" }),
+      Plot.ruleY([raw.bid], { stroke: color("grey", 0), strokeDasharray: "5,4", strokeWidth: 1.5 }),
+      Plot.line(points, { x: "time", y: "cbmp", stroke: color("accent", 0), strokeWidth: 1.2 }),
+      Plot.ruleY(qhs, { x1: "t0", x2: "t1", y: "qh_mean", stroke: color("ink", 0), strokeWidth: 3.5, insetLeft: 4, insetRight: 4 }),
+      Plot.text(qhs, {
+        x: (q: (typeof qhs)[number]) => new Date((+q.t0 + +q.t1) / 2),
+        frameAnchor: "top",
+        dy: narrow ? -50 : -54,
+        lineAnchor: "top",
+        text: label,
+        fill: "var(--ink)",
+        fontFamily: "var(--font-sans)",
+        fontSize: narrow ? 10 : 11.5,
+        lineHeight: 1.25,
+      }),
+      Plot.ruleX(points, Plot.pointerX({ x: "time", stroke: "var(--chart-axis)", strokeDasharray: "3,3" })),
+      Plot.tip(points, Plot.pointerX({ x: "time", y: "cbmp", title: tip, ...tipStyle })),
+    ],
+  });
+  mount(slots, plot);
+};
+
+const utcFormatTime = utcFormat("%H:%M");
+
+export const renderers: Record<string, Renderer> = { line, bars, stacked, merit, cycles };
