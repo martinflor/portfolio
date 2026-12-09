@@ -4,7 +4,7 @@ import { SITE, url } from "../lib/site";
 const path = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ""), "") || "/";
 const links = [
   { href: "/", label: "About", active: path === "/" },
-  { href: "/insights/", label: "Insights", active: path.startsWith("/insights") },
+  { href: "/nrgy-diary/", label: "NRGY DIARY", active: path.startsWith("/nrgy-diary") },
 ];
 ---
 

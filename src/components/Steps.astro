@@ -6,6 +6,13 @@ interface Props {
 }
 
 const { steps, label, caption } = Astro.props;
+
+/* A step's text can be rich (links, <Term> hovers): pass it as a named slot "step-N" (1-based),
+ *   <Fragment slot="step-3">Text with <Term label="ods132">…</Term></Fragment>
+ * and it replaces that step's `text`. */
+const rich = await Promise.all(
+  steps.map((_, i) => (Astro.slots.has(`step-${i + 1}`) ? Astro.slots.render(`step-${i + 1}`) : null)),
+);
 ---
 
 <figure class="steps-figure">
@@ -20,7 +27,7 @@ const { steps, label, caption } = Astro.props;
               <strong>{s.title}</strong>
               {s.question && <p class="question">{s.question}</p>}
             </div>
-            <span class="text">{s.text}</span>
+            {rich[i] ? <span class="text" set:html={rich[i]} /> : <span class="text">{s.text}</span>}
           </li>
         ))
       }

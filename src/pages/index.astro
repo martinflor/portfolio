@@ -46,11 +46,11 @@ const monthYear = (d: Date) => d.toLocaleDateString("en-GB", { month: "short", y
       </div>
       <p class="lead">Energy markets, optimisation and the data products in between.</p>
       <p class="bio">
-        In <a href={url("/insights/")}>Insights</a> I publish data-first notes on balancing, flexibility and power prices,
+        In <a href={url("/nrgy-diary/")}>NRGY DIARY</a> I publish data-first notes on balancing, flexibility and power prices,
         mostly built from open market data.
       </p>
       <div class="cta">
-        <a class="btn" href={url("/insights/")}>Read insights</a>
+        <a class="btn" href={url("/nrgy-diary/")}>Read the diary</a>
         <a class="btn btn--ghost" href={`mailto:${SITE.email}`}>Email me</a>
       </div>
     </section>
@@ -59,9 +59,9 @@ const monthYear = (d: Date) => d.toLocaleDateString("en-GB", { month: "short", y
       {
         latest.length > 0 && (
           <section class="rows" aria-labelledby="latest-title">
-            <h2 id="latest-title" class="eyebrow">Latest insights</h2>
+            <h2 id="latest-title" class="eyebrow">Latest entries</h2>
             {latest.map((p) => (
-              <a class="row row--link" href={url(`/insights/${p.id}/`)}>
+              <a class="row row--link" href={url(`/nrgy-diary/${p.id}/`)}>
                 <time class="when" datetime={p.data.date.toISOString()}>
                   {monthYear(p.data.date)}
                 </time>
